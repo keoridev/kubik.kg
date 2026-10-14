@@ -19,11 +19,12 @@ class ActiveDeliveriesScreen extends StatelessWidget {
             margin: const EdgeInsets.only(right: 16),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.emerald.withOpacity(0.12),
+              color: AppColors.emerald.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.emerald.withOpacity(0.3)),
+              border: Border.all(color: AppColors.emerald.withValues(alpha: 0.3)),
             ),
             child: const Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 CircleAvatar(radius: 4, backgroundColor: AppColors.emerald),
                 SizedBox(width: 6),
@@ -104,13 +105,13 @@ class ActiveDeliveriesScreen extends StatelessWidget {
         border: Border.all(color: AppColors.border),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -149,14 +150,14 @@ class ActiveDeliveriesScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.emerald.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(20),
+                  color: AppColors.emerald.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
                   order.estimatedArrival,
                   style: const TextStyle(
                     color: AppColors.emeraldDark,
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -341,22 +342,26 @@ class ActiveDeliveriesScreen extends StatelessWidget {
               context.read<TrackingCubit>().advanceStep(order.id);
             },
             style: OutlinedButton.styleFrom(
-              minimumSize: const Size.fromHeight(48),
+              minimumSize: const Size.fromHeight(44),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
               side: const BorderSide(color: AppColors.border, width: 1.5),
             ),
-            child: const Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.fast_forward, size: 16, color: AppColors.darkBlock),
-                SizedBox(width: 8),
-                Text(
-                  'Смоделировать следующий этап рейса',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-              ],
+            child: const FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.fast_forward, size: 16, color: AppColors.darkBlock),
+                  SizedBox(width: 8),
+                  Text(
+                    'Смоделировать следующий этап рейса',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
             ),
           ),
         ],

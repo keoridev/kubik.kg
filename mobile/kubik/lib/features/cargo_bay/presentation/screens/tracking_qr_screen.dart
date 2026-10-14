@@ -87,33 +87,41 @@ class _TrackingQrScreenState extends State<TrackingQrScreen> {
                   ),
                 ],
               ),
-              padding: const EdgeInsets.all(22),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: AppColors.emerald.withValues(alpha: 0.12),
-                              borderRadius: BorderRadius.circular(8),
+                      Expanded(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                color: AppColors.emerald.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: const Icon(Icons.security, size: 16, color: AppColors.emerald),
                             ),
-                            child: const Icon(Icons.security, size: 18, color: AppColors.emerald),
-                          ),
-                          const SizedBox(width: 8),
-                          const Text(
-                            'Escrow защита сделки',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
+                            const SizedBox(width: 8),
+                            const Flexible(
+                              child: Text(
+                                'Escrow защита сделки',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
@@ -137,7 +145,7 @@ class _TrackingQrScreenState extends State<TrackingQrScreen> {
 
                   // Real QR Code with qr_flutter
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: AppColors.background,
                       borderRadius: BorderRadius.circular(20),
@@ -146,7 +154,7 @@ class _TrackingQrScreenState extends State<TrackingQrScreen> {
                     child: QrImageView(
                       data: qrPayload,
                       version: QrVersions.auto,
-                      size: 190,
+                      size: 160,
                       backgroundColor: Colors.white,
                       eyeStyle: const QrEyeStyle(
                         eyeShape: QrEyeShape.square,
@@ -162,33 +170,36 @@ class _TrackingQrScreenState extends State<TrackingQrScreen> {
 
                   // 4-digit PIN Code
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     decoration: BoxDecoration(
                       color: AppColors.darkBlock,
                       borderRadius: BorderRadius.circular(14),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text(
-                          'ПИН СДАЧИ: ',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text(
+                            'ПИН СДАЧИ: ',
+                            style: TextStyle(
+                              color: AppColors.textMuted,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
+                            ),
                           ),
-                        ),
-                        Text(
-                          _pickupPin,
-                          style: const TextStyle(
-                            color: AppColors.emerald,
-                            fontSize: 22,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 3,
+                          Text(
+                            _pickupPin,
+                            style: const TextStyle(
+                              color: AppColors.emerald,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: 2,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
@@ -228,35 +239,47 @@ class _TrackingQrScreenState extends State<TrackingQrScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 16),
 
             // Demo Simulation Button
-            ElevatedButton.icon(
+            ElevatedButton(
               onPressed: _isScannedByDriver ? null : _simulateDriverScan,
-              icon: Icon(
-                _isScannedByDriver ? Icons.check_circle : Icons.qr_code_scanner,
-                color: Colors.white,
-              ),
-              label: Text(
-                _isScannedByDriver
-                    ? 'Груз на борту • Фото загружено в облако'
-                    : 'Симулировать сканирование водителем',
-                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white),
-              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _isScannedByDriver ? AppColors.darkBlockLight : AppColors.orange,
-                minimumSize: const Size.fromHeight(56),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                minimumSize: const Size.fromHeight(52),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      _isScannedByDriver ? Icons.check_circle : Icons.qr_code_scanner,
+                      color: Colors.white,
+                      size: 18,
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _isScannedByDriver
+                          ? 'Груз на борту • Фото загружено в облако'
+                          : 'Симулировать сканирование водителем',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 18),
 
             // 2. Route Timeline across Bishkek
             Container(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColors.border),
               ),
               child: Column(
@@ -265,24 +288,33 @@ class _TrackingQrScreenState extends State<TrackingQrScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
-                        'Маршрут сборного рейса',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: AppColors.emerald.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+                      const Expanded(
                         child: Text(
-                          widget.batchTrip.truckModel,
-                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.emeraldDark),
+                          'Маршрут сборного рейса',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: AppColors.emerald.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            widget.batchTrip.truckModel,
+                            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.emeraldDark),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
 
                   // Step 1: Vostok-5
                   _buildTimelineItem(
@@ -355,11 +387,15 @@ class _TrackingQrScreenState extends State<TrackingQrScreen> {
                         Text(
                           '${widget.batchTrip.driverName} • ★ ${widget.batchTrip.driverRating}',
                           style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(
                           '${widget.batchTrip.truckModel} (Слоты: ${widget.bookedSlots.join(', ')})',
                           style: const TextStyle(color: AppColors.textMuted, fontSize: 12),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),

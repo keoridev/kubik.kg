@@ -55,54 +55,60 @@ class _ElqrPaymentSheetState extends State<ElqrPaymentSheet> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       padding: EdgeInsets.fromLTRB(20, 14, 20, MediaQuery.of(context).viewInsets.bottom + 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 44,
-              height: 5,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Оплата слотов в кузове',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.textPrimary,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 44,
+                height: 5,
                 decoration: BoxDecoration(
-                  color: AppColors.emerald.withValues(alpha: 0.12),
+                  color: AppColors.border,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
-                  '${widget.totalAmountSom} сом',
-                  style: const TextStyle(
-                    color: AppColors.emeraldDark,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Оплата слотов в кузове',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Бронирование ${widget.slotsCount} ячейки в Hyundai Porter',
-            style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-          ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.emerald.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Text(
+                    '${widget.totalAmountSom} сом',
+                    style: const TextStyle(
+                      color: AppColors.emeraldDark,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Бронирование ${widget.slotsCount} ячейки в Hyundai Porter',
+              style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+            ),
           const SizedBox(height: 18),
 
           // Payment method toggles
@@ -231,15 +237,19 @@ class _ElqrPaymentSheetState extends State<ElqrPaymentSheet> {
                     height: 22,
                     child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
                   )
-                : Text(
-                    _isMbank
-                        ? 'Оплатить ${widget.totalAmountSom} сом через MBank'
-                        : 'Подтвердить через ELQR',
-                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      _isMbank
+                          ? 'Оплатить ${widget.totalAmountSom} сом через MBank'
+                          : 'Подтвердить через ELQR',
+                      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white),
+                    ),
                   ),
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+}
 }

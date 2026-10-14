@@ -39,28 +39,28 @@ class OrderConfirmationScreen extends StatelessWidget {
                 border: Border.all(color: AppColors.border),
                 boxShadow: [
                   BoxShadow(
-                    color: AppColors.emerald.withOpacity(0.08),
-                    blurRadius: 20,
-                    offset: const Offset(0, 8),
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
                   ),
                 ],
               ),
               child: Column(
                 children: [
                   Container(
-                    width: 72,
-                    height: 72,
+                    width: 64,
+                    height: 64,
                     decoration: BoxDecoration(
-                      color: AppColors.emerald.withOpacity(0.12),
+                      color: AppColors.emerald.withValues(alpha: 0.12),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.check_circle, color: AppColors.emerald, size: 48),
+                    child: const Icon(Icons.check_circle, color: AppColors.emerald, size: 40),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
                   Text(
                     'Заказ #${order.id}',
                     style: const TextStyle(
-                      fontSize: 22,
+                      fontSize: 20,
                       fontWeight: FontWeight.w900,
                       color: AppColors.textPrimary,
                     ),
@@ -70,32 +70,32 @@ class OrderConfirmationScreen extends StatelessWidget {
                     'Слот в Hyundai Porter успешно забронирован!',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 14,
+                      fontSize: 13,
                       color: AppColors.textSecondary,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 14),
 
                   // Economic win badge
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.orange.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: AppColors.orange.withOpacity(0.3)),
+                      color: AppColors.orange.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppColors.orange.withValues(alpha: 0.25)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.savings_outlined, color: AppColors.orangeDark, size: 18),
-                        const SizedBox(width: 8),
+                        const Icon(Icons.savings_outlined, color: AppColors.orangeDark, size: 16),
+                        const SizedBox(width: 6),
                         Text(
                           'Ваша экономия: ${order.savings} сом',
                           style: const TextStyle(
                             color: AppColors.orangeDark,
                             fontWeight: FontWeight.w800,
-                            fontSize: 13,
+                            fontSize: 12,
                           ),
                         ),
                       ],
@@ -245,39 +245,42 @@ class OrderConfirmationScreen extends StatelessWidget {
               onPressed: () => context.go('/tracking'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.emerald,
-                minimumSize: const Size.fromHeight(56),
+                minimumSize: const Size.fromHeight(52),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.location_searching, size: 20),
-                  SizedBox(width: 8),
-                  Text(
-                    'Отслеживать Porter на карте',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
+              child: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.location_searching, size: 18),
+                    SizedBox(width: 8),
+                    Text(
+                      'Отслеживать Porter на карте',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
             OutlinedButton(
               onPressed: () => context.go('/'),
               style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(56),
+                minimumSize: const Size.fromHeight(52),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
               child: const Text(
                 'Заказать еще слот',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: AppColors.darkBlock,
                 ),
@@ -293,8 +296,8 @@ class OrderConfirmationScreen extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          width: 130,
+        Expanded(
+          flex: 4,
           child: Text(
             title,
             style: const TextStyle(
@@ -304,12 +307,14 @@ class OrderConfirmationScreen extends StatelessWidget {
             ),
           ),
         ),
+        const SizedBox(width: 8),
         Expanded(
+          flex: 5,
           child: Text(
             value,
             textAlign: TextAlign.end,
             style: const TextStyle(
-              fontSize: 13,
+              fontSize: 12,
               fontWeight: FontWeight.w700,
               color: AppColors.textPrimary,
             ),

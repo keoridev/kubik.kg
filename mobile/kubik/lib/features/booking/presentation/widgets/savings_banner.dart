@@ -48,22 +48,18 @@ class SavingsBanner extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0F172A), Color(0xFF1E293B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.emerald.withOpacity(0.35), width: 1.5),
+        color: AppColors.darkBlock,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.borderDark, width: 1),
         boxShadow: [
           BoxShadow(
-            color: AppColors.emerald.withOpacity(0.08),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
           ),
         ],
       ),
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -71,7 +67,7 @@ class SavingsBanner extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                 decoration: BoxDecoration(
                   color: AppColors.orange,
                   borderRadius: BorderRadius.circular(8),
@@ -79,15 +75,15 @@ class SavingsBanner extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.bolt, size: 14, color: Colors.white),
+                    const Icon(Icons.trending_down_rounded, size: 14, color: Colors.white),
                     const SizedBox(width: 4),
                     Text(
                       'ЭКОНОМИЯ $savingsPercent%',
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
+                        letterSpacing: 0.4,
                       ),
                     ),
                   ],
@@ -96,7 +92,7 @@ class SavingsBanner extends StatelessWidget {
               Text(
                 'Слот-пулинг Бишкек',
                 style: TextStyle(
-                  color: Colors.white.withOpacity(0.6),
+                  color: Colors.white.withValues(alpha: 0.7),
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
                 ),
@@ -115,31 +111,37 @@ class SavingsBanner extends StatelessWidget {
                       'Целый Porter на базаре:',
                       style: TextStyle(
                         color: AppColors.textMuted,
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w500,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '$fullPorterPrice сом',
-                      style: const TextStyle(
-                        color: Colors.white60,
-                        fontSize: 16,
-                        decoration: TextDecoration.lineThrough,
-                        decorationColor: Colors.redAccent,
-                        decorationThickness: 2,
-                        fontWeight: FontWeight.w700,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '$fullPorterPrice сом',
+                        style: const TextStyle(
+                          color: Colors.white60,
+                          fontSize: 15,
+                          decoration: TextDecoration.lineThrough,
+                          decorationColor: Colors.redAccent,
+                          decorationThickness: 2,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
               Container(
-                height: 36,
+                height: 34,
                 width: 1,
                 color: Colors.white12,
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -148,17 +150,23 @@ class SavingsBanner extends StatelessWidget {
                       'Ваш заказ ($slotCount ${slotCount == 1 ? 'ячейка' : 'ячейки'}):',
                       style: const TextStyle(
                         color: AppColors.emeraldLight,
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      '$totalPrice сом',
-                      style: const TextStyle(
-                        color: AppColors.emerald,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w900,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '$totalPrice сом',
+                        style: const TextStyle(
+                          color: AppColors.emerald,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
+                        ),
                       ),
                     ),
                   ],
@@ -170,7 +178,7 @@ class SavingsBanner extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.06),
+              color: Colors.white.withValues(alpha: 0.06),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Row(
@@ -182,7 +190,7 @@ class SavingsBanner extends StatelessWidget {
                     'Вы сберегли $savingsAmount сом на этой доставке',
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 12,
+                      fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
                   ),

@@ -67,7 +67,7 @@ class LocationSelectorSheet {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppColors.emerald.withOpacity(0.08) : AppColors.background,
+                          color: isSelected ? AppColors.emerald.withValues(alpha: 0.08) : AppColors.background,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: isSelected ? AppColors.emerald : AppColors.border,
@@ -96,19 +96,23 @@ class LocationSelectorSheet {
                                 children: [
                                   Row(
                                     children: [
-                                      Text(
-                                        item.name,
-                                        style: const TextStyle(
-                                          fontSize: 15,
-                                          fontWeight: FontWeight.w700,
-                                          color: AppColors.textPrimary,
+                                      Flexible(
+                                        child: Text(
+                                          item.name,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.textPrimary,
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                       ),
                                       const SizedBox(width: 8),
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: AppColors.emerald.withOpacity(0.12),
+                                          color: AppColors.emerald.withValues(alpha: 0.12),
                                           borderRadius: BorderRadius.circular(6),
                                         ),
                                         child: Text(
@@ -242,7 +246,7 @@ class LocationSelectorSheet {
                       child: Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppColors.emerald.withOpacity(0.08) : AppColors.background,
+                          color: isSelected ? AppColors.emerald.withValues(alpha: 0.08) : AppColors.background,
                           borderRadius: BorderRadius.circular(16),
                           border: Border.all(
                             color: isSelected ? AppColors.emerald : AppColors.border,
@@ -299,7 +303,7 @@ class LocationSelectorSheet {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                         decoration: BoxDecoration(
-                                          color: badgeColor.withOpacity(0.12),
+                                          color: badgeColor.withValues(alpha: 0.12),
                                           borderRadius: BorderRadius.circular(6),
                                         ),
                                         child: Text(

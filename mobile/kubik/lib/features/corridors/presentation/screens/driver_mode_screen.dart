@@ -152,7 +152,13 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
           children: [
             const Icon(Icons.qr_code_scanner, color: AppColors.emerald),
             const SizedBox(width: 10),
-            Text('Приемка: ${item.workshopName}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+            Expanded(
+              child: Text(
+                'Приемка: ${item.workshopName}',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
         content: Column(

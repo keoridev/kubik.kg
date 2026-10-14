@@ -41,9 +41,9 @@ class ProfileScreen extends StatelessWidget {
                             width: 54,
                             height: 54,
                             decoration: BoxDecoration(
-                              color: AppColors.emerald.withOpacity(0.15),
+                              color: AppColors.emerald.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.emerald.withOpacity(0.3)),
+                              border: Border.all(color: AppColors.emerald.withValues(alpha: 0.3)),
                             ),
                             child: const Icon(Icons.business_center, color: AppColors.emerald, size: 28),
                           ),
@@ -59,6 +59,8 @@ class ProfileScreen extends StatelessWidget {
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
@@ -67,9 +69,13 @@ class ProfileScreen extends StatelessWidget {
                                     color: AppColors.textMuted,
                                     fontSize: 13,
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                                 const SizedBox(height: 4),
-                                Row(
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
                                   children: [
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -86,11 +92,10 @@ class ProfileScreen extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 6),
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: Colors.purple.withOpacity(0.2),
+                                        color: Colors.purple.withValues(alpha: 0.2),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
@@ -119,18 +124,22 @@ class ProfileScreen extends StatelessWidget {
                           Expanded(
                             child: Column(
                               children: [
-                                Text(
-                                  '${state.totalSavedKgs} сом',
-                                  style: const TextStyle(
-                                    color: AppColors.emerald,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w900,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '${state.totalSavedKgs} сом',
+                                    style: const TextStyle(
+                                      color: AppColors.emerald,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 const Text(
                                   'Экономия на пулинге',
                                   style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                  textAlign: TextAlign.center,
                                 ),
                               ],
                             ),
@@ -139,18 +148,22 @@ class ProfileScreen extends StatelessWidget {
                           Expanded(
                             child: Column(
                               children: [
-                                Text(
-                                  '${state.totalShipmentsCount} рейсов',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w900,
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    '${state.totalShipmentsCount} рейсов',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 const Text(
                                   'Отправлено в хабы',
                                   style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                  textAlign: TextAlign.center,
                                 ),
                               ],
                             ),
@@ -241,7 +254,7 @@ class ProfileScreen extends StatelessWidget {
                         leading: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0052CC).withOpacity(0.12),
+                            color: const Color(0xFF0052CC).withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Icon(Icons.credit_card, color: Color(0xFF0052CC), size: 20),
@@ -296,7 +309,10 @@ class ProfileScreen extends StatelessWidget {
                                 );
                               },
                               icon: const Icon(Icons.call, size: 16),
-                              label: const Text('+996 700 112 233', style: TextStyle(fontSize: 12)),
+                              label: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('+996 700 112 233', style: TextStyle(fontSize: 12)),
+                              ),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(44),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -312,7 +328,10 @@ class ProfileScreen extends StatelessWidget {
                                 );
                               },
                               icon: const Icon(Icons.send, size: 16),
-                              label: const Text('Telegram', style: TextStyle(fontSize: 12)),
+                              label: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Telegram', style: TextStyle(fontSize: 12)),
+                              ),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(44),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -334,12 +353,15 @@ class ProfileScreen extends StatelessWidget {
                       context.push('/welcome');
                     },
                     icon: const Icon(Icons.logout_rounded, color: AppColors.orangeDark),
-                    label: const Text(
-                      'Сменить роль или выйти из аккаунта',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.orangeDark,
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Сменить роль или выйти из аккаунта',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.orangeDark,
+                        ),
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
