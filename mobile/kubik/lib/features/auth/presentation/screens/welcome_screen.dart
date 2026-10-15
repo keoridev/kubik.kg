@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/widgets/jolcargo_logo.dart';
 import '../../cubit/auth_cubit.dart';
 
 class WelcomeScreen extends StatelessWidget {
@@ -31,8 +32,8 @@ class WelcomeScreen extends StatelessWidget {
                     child: const Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.layers_rounded, color: AppColors.emerald, size: 16),
-                        SizedBox(width: 6),
+                        JolCargoLogo(size: 20, isDark: true),
+                        SizedBox(width: 8),
                         Text(
                           'JolCargo',
                           style: TextStyle(

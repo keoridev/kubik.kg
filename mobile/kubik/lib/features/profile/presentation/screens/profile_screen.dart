@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/network/widgets/data_source_sheet.dart';
+import '../../../../core/widgets/jolcargo_logo.dart';
 import 'package:go_router/go_router.dart';
 import '../../../auth/cubit/auth_cubit.dart';
 import '../../cubit/profile_cubit.dart';
@@ -18,24 +19,17 @@ class ProfileScreen extends StatelessWidget {
         title: GestureDetector(
           onLongPress: () => DataSourceSheet.show(context),
           behavior: HitTestBehavior.opaque,
-          child: Row(
+          child: const Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: AppColors.electricBlue,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.layers_rounded, color: Colors.white, size: 16),
-              ),
-              const SizedBox(width: 8),
-              const Text(
+              JolCargoLogo(size: 26),
+              SizedBox(width: 8),
+              Text(
                 'JolCargo',
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
               ),
-              const SizedBox(width: 6),
-              const Text(
+              SizedBox(width: 6),
+              Text(
                 '• Кабинет',
                 style: TextStyle(
                   fontSize: 14,
@@ -381,7 +375,50 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
+                // About JolCargo Kubik card with replay splash button
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      const JolCargoLogo(size: 42),
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'JolCargo Kubik.kg',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Швейная логистика Бишкека • v1.0.0',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => context.push('/splash'),
+                        icon: const Icon(Icons.play_circle_fill_rounded, size: 16, color: AppColors.electricBlue),
+                        label: const Text('Интро', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,
                   height: 50,

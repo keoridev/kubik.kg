@@ -11,6 +11,8 @@ import 'package:kubik/features/corridors/models/batch_trip.dart';
 import 'package:kubik/core/network/widgets/data_mode_switch_button.dart';
 import 'package:kubik/core/network/widgets/data_source_sheet.dart';
 import 'package:kubik/features/corridors/presentation/screens/driver_mode_screen.dart';
+import 'package:kubik/core/widgets/jolcargo_logo.dart';
+import 'package:kubik/core/widgets/app_skeleton.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -268,14 +270,13 @@ class HomeScreen extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Electric Blue Logo Icon Badge
-                    Container(
-                      padding: const EdgeInsets.all(7),
-                      decoration: BoxDecoration(
-                        color: AppColors.electricBlue,
-                        borderRadius: BorderRadius.circular(12),
+                    // Official 3D Isometric JolCargo Logo
+                    GestureDetector(
+                      onTap: () => context.push('/splash'),
+                      child: const Hero(
+                        tag: 'jolcargo_logo_hero',
+                        child: JolCargoLogo(size: 32),
                       ),
-                      child: const Icon(Icons.layers_rounded, color: Colors.white, size: 18),
                     ),
                     const SizedBox(width: 8),
                     const Text(
@@ -309,6 +310,12 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             actions: [
+              // Skeleton reload button
+              IconButton(
+                onPressed: () => cubit.loadBatches(),
+                icon: const Icon(Icons.sync_rounded, color: AppColors.textSecondary, size: 20),
+                tooltip: 'Обновить рейсы',
+              ),
               // Clean Profile / Role Switch Button
               Material(
                 color: Colors.transparent,
@@ -360,6 +367,10 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildSellerView(BuildContext context, CorridorsState state, CorridorsCubit cubit) {
+    if (state.isLoading) {
+      return const HomeScreenSkeletonView();
+    }
+
     final districts = [
       'р-н ТЭЦ (Мой цех)',
       'Восток-5',

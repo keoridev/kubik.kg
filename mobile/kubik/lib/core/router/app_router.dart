@@ -12,6 +12,7 @@ import '../../features/booking/models/booking_order.dart';
 import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/auth/presentation/screens/workshop_auth_screen.dart';
 import '../../features/auth/presentation/screens/driver_auth_screen.dart';
+import '../../features/splash/presentation/screens/splash_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -20,7 +21,7 @@ class AppRouter {
 
   static final GoRouter router = GoRouter(
     navigatorKey: _rootNavigatorKey,
-    initialLocation: '/',
+    initialLocation: '/splash',
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -109,6 +110,11 @@ class AppRouter {
         parentNavigatorKey: _rootNavigatorKey,
         path: '/auth/driver',
         builder: (context, state) => const DriverAuthScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
       ),
     ],
   );
