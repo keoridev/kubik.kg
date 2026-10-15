@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/network/widgets/data_source_sheet.dart';
 import 'package:go_router/go_router.dart';
 import '../../../auth/cubit/auth_cubit.dart';
 import '../../cubit/profile_cubit.dart';
@@ -14,7 +15,37 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Кабинет цеха (B2B)'),
+        title: GestureDetector(
+          onLongPress: () => DataSourceSheet.show(context),
+          behavior: HitTestBehavior.opaque,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.electricBlue,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(Icons.layers_rounded, color: Colors.white, size: 16),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'JolCargo',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(width: 6),
+              const Text(
+                '• Кабинет',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
       body: BlocBuilder<ProfileCubit, ProfileState>(
         builder: (context, state) {
@@ -25,13 +56,20 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Workshop Banner Card
+                // Workshop Banner Card (Light Kaspi style)
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: AppColors.darkBlock,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(color: AppColors.borderDark),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.03),
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Column(
                     children: [
@@ -41,11 +79,10 @@ class ProfileScreen extends StatelessWidget {
                             width: 54,
                             height: 54,
                             decoration: BoxDecoration(
-                              color: AppColors.emerald.withValues(alpha: 0.15),
+                              color: AppColors.electricBlueLight,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: AppColors.emerald.withValues(alpha: 0.3)),
                             ),
-                            child: const Icon(Icons.business_center, color: AppColors.emerald, size: 28),
+                            child: const Icon(Icons.business_center, color: AppColors.electricBlue, size: 28),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
@@ -55,7 +92,7 @@ class ProfileScreen extends StatelessWidget {
                                 Text(
                                   state.companyName,
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.textPrimary,
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -66,43 +103,44 @@ class ProfileScreen extends StatelessWidget {
                                 Text(
                                   state.legalForm,
                                   style: const TextStyle(
-                                    color: AppColors.textMuted,
+                                    color: AppColors.textSecondary,
                                     fontSize: 13,
                                   ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 6),
                                 Wrap(
                                   spacing: 6,
                                   runSpacing: 4,
                                   children: [
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: AppColors.darkBlockLight,
+                                        color: AppColors.background,
                                         borderRadius: BorderRadius.circular(6),
+                                        border: Border.all(color: AppColors.border),
                                       ),
                                       child: Text(
                                         'ИНН: ${state.inn}',
                                         style: const TextStyle(
-                                          color: AppColors.emeraldLight,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.textPrimary,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
                                         ),
                                       ),
                                     ),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: Colors.purple.withValues(alpha: 0.2),
+                                        color: const Color(0xFFF3E8FF),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         state.wbSellerId,
                                         style: const TextStyle(
-                                          color: Colors.purpleAccent,
-                                          fontSize: 10,
+                                          color: Color(0xFF9333EA),
+                                          fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),
@@ -115,7 +153,7 @@ class ProfileScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 18),
-                      const Divider(color: AppColors.borderDark, height: 1),
+                      const Divider(color: AppColors.border, height: 1),
                       const SizedBox(height: 16),
 
                       // Metrics
@@ -130,7 +168,7 @@ class ProfileScreen extends StatelessWidget {
                                     '${state.totalSavedKgs} сом',
                                     style: const TextStyle(
                                       color: AppColors.emerald,
-                                      fontSize: 20,
+                                      fontSize: 22,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
@@ -138,13 +176,13 @@ class ProfileScreen extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 const Text(
                                   'Экономия на пулинге',
-                                  style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
                                   textAlign: TextAlign.center,
                                 ),
                               ],
                             ),
                           ),
-                          Container(width: 1, height: 32, color: AppColors.borderDark),
+                          Container(width: 1, height: 32, color: AppColors.border),
                           Expanded(
                             child: Column(
                               children: [
@@ -153,8 +191,8 @@ class ProfileScreen extends StatelessWidget {
                                   child: Text(
                                     '${state.totalShipmentsCount} рейсов',
                                     style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 20,
+                                      color: AppColors.electricBlueDark,
+                                      fontSize: 22,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
@@ -162,7 +200,7 @@ class ProfileScreen extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 const Text(
                                   'Отправлено в хабы',
-                                  style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
                                   textAlign: TextAlign.center,
                                 ),
                               ],

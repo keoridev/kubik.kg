@@ -11,12 +11,12 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       scaffoldBackgroundColor: AppColors.background,
-      primaryColor: AppColors.emerald,
+      primaryColor: AppColors.electricBlue,
       colorScheme: const ColorScheme(
         brightness: Brightness.light,
-        primary: AppColors.emerald,
+        primary: AppColors.electricBlue,
         onPrimary: Colors.white,
-        secondary: AppColors.orange,
+        secondary: AppColors.emerald,
         onSecondary: Colors.white,
         error: Colors.redAccent,
         onError: Colors.white,
@@ -26,49 +26,49 @@ class AppTheme {
       textTheme: baseTextTheme.copyWith(
         displayLarge: GoogleFonts.inter(
           fontSize: 28,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w900,
           color: AppColors.textPrimary,
           letterSpacing: -0.5,
         ),
         displayMedium: GoogleFonts.inter(
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
           color: AppColors.textPrimary,
           letterSpacing: -0.3,
         ),
         titleLarge: GoogleFonts.inter(
-          fontSize: 18,
+          fontSize: 22,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
         ),
         titleMedium: GoogleFonts.inter(
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
+          color: AppColors.textPrimary,
+        ),
+        bodyLarge: GoogleFonts.inter(
           fontSize: 16,
           fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
         ),
-        bodyLarge: GoogleFonts.inter(
-          fontSize: 15,
-          fontWeight: FontWeight.w500,
-          color: AppColors.textPrimary,
-        ),
         bodyMedium: GoogleFonts.inter(
-          fontSize: 14,
+          fontSize: 15,
           fontWeight: FontWeight.w400,
           color: AppColors.textSecondary,
         ),
         labelLarge: GoogleFonts.inter(
-          fontSize: 15,
+          fontSize: 16,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.2,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.emerald,
+          backgroundColor: AppColors.electricBlue,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(56),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
           ),
           elevation: 0,
           textStyle: GoogleFonts.inter(
@@ -79,11 +79,11 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.darkBlock,
+          foregroundColor: AppColors.textPrimary,
           minimumSize: const Size.fromHeight(56),
           side: const BorderSide(color: AppColors.border, width: 1.5),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(20),
           ),
           textStyle: GoogleFonts.inter(
             fontSize: 16,
@@ -114,7 +114,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.emerald, width: 2),
+          borderSide: const BorderSide(color: AppColors.electricBlue, width: 2),
         ),
       ),
       appBarTheme: AppBarTheme(
@@ -123,18 +123,18 @@ class AppTheme {
         centerTitle: false,
         scrolledUnderElevation: 0,
         titleTextStyle: GoogleFonts.inter(
-          fontSize: 20,
+          fontSize: 22,
           fontWeight: FontWeight.w800,
           color: AppColors.textPrimary,
         ),
-        iconTheme: const IconThemeData(color: AppColors.darkBlock),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
       ),
       bottomNavigationBarTheme: const BottomNavigationBarThemeData(
         backgroundColor: Colors.white,
-        selectedItemColor: AppColors.emerald,
+        selectedItemColor: AppColors.electricBlue,
         unselectedItemColor: AppColors.textSecondary,
         type: BottomNavigationBarType.fixed,
-        elevation: 12,
+        elevation: 10,
       ),
     );
   }

@@ -192,7 +192,7 @@ class _ElqrPaymentSheetState extends State<ElqrPaymentSheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.qr_code_2, size: 70, color: AppColors.darkBlock),
+                const Icon(Icons.qr_code_2_rounded, size: 70, color: AppColors.textPrimary),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(

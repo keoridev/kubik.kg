@@ -32,34 +32,28 @@ class TrackingCubit extends Cubit<TrackingState> {
 
     final checkpoints = [
       const RouteCheckpoint(
-        title: 'Заказ подтвержден и оплачен (MBank)',
-        subtitle: 'Слот №2 закреплен в кузове Porter',
-        time: '17:15',
-        isCompleted: true,
-      ),
-      const RouteCheckpoint(
-        title: 'Забор груза: Восток-5',
-        subtitle: 'ул. Мамбетова 24 • Водитель погрузил баул',
+        title: 'Точка 1: Восток-5 (ул. Мамбетова 24)',
+        subtitle: 'Цех "Айпери" • Загружено 2 баула',
         time: '17:40',
         isCompleted: true,
       ),
       const RouteCheckpoint(
-        title: 'Догрузка слотов: район ТЭЦ',
-        subtitle: 'Цех "StyleKG" загрузил 3 коробки',
+        title: 'Точка 2: Район ТЭЦ (ул. Шабдан Баатыра 10)',
+        subtitle: 'Цех "StyleKG" • Загружено 4 коробки',
         time: '18:05',
         isCompleted: true,
       ),
       const RouteCheckpoint(
-        title: 'Движение по Объездной / Жибек Жолу',
-        subtitle: 'Porter следует в СЦ Wildberries (ул. Абаканская)',
-        time: 'В пути (~25 мин)',
+        title: 'Точка 3: Аламедин-1 (ул. Салиева 102)',
+        subtitle: 'Швейный цех "Бермет" • Погрузка 1 баула',
+        time: '18:20',
         isCompleted: false,
         isCurrent: true,
       ),
       const RouteCheckpoint(
-        title: 'Сдача в СЦ Wildberries',
-        subtitle: 'ул. Абаканская 121 • Ворота №4 (Приемка моно/микс)',
-        time: 'Ожидается в 18:40',
+        title: 'Финиш: СЦ WB Абаканская (ул. Абаканская 121)',
+        subtitle: 'СЦ Wildberries • Ворота №4 (Сдача в хаб)',
+        time: '18:40',
         isCompleted: false,
       ),
     ];
@@ -67,7 +61,7 @@ class TrackingCubit extends Cubit<TrackingState> {
     final initialActive = ActiveDelivery(
       order: defaultOrder,
       currentStatusText: 'Сборный Porter в пути к хабу Wildberries',
-      currentStepIndex: 3,
+      currentStepIndex: 2,
       routeCheckpoints: checkpoints,
       driverLocationDescription: 'пр. Жибек Жолу / ул. Фучика (на запад)',
       progressPercent: 0.70,
@@ -132,7 +126,7 @@ class TrackingCubit extends Cubit<TrackingState> {
     final updatedList = state.activeDeliveries.map((delivery) {
       if (delivery.order.id != orderId) return delivery;
 
-      final nextIndex = (delivery.currentStepIndex + 1).clamp(0, delivery.routeCheckpoints.length - 1);
+      final nextIndex = (delivery.currentStepIndex + 1) % delivery.routeCheckpoints.length;
       final updatedCheckpoints = delivery.routeCheckpoints.asMap().entries.map((entry) {
         final idx = entry.key;
         final cp = entry.value;
@@ -145,11 +139,26 @@ class TrackingCubit extends Cubit<TrackingState> {
         );
       }).toList();
 
+      final locations = [
+        'ул. Мамбетова 24 (Восток-5)',
+        'ул. Шабдан Баатыра 10 (ТЭЦ)',
+        'ул. Салиева 102 (Аламедин-1)',
+        'ул. Абаканская 121 (Хаб Wildberries)',
+      ];
+      final statuses = [
+        'Сбор партии в цехе "Айпери" (Восток-5)',
+        'Догрузка партии в цехе "StyleKG" (ТЭЦ)',
+        'Погрузка партии в цехе "Бермет" (Аламедин-1)',
+        'Porter прибыл в СЦ Wildberries (Ворота №4)',
+      ];
+
       final newProgress = (nextIndex + 1) / delivery.routeCheckpoints.length;
       return delivery.copyWith(
         currentStepIndex: nextIndex,
         routeCheckpoints: updatedCheckpoints,
         progressPercent: newProgress,
+        driverLocationDescription: locations[nextIndex % locations.length],
+        currentStatusText: statuses[nextIndex % statuses.length],
       );
     }).toList();
 

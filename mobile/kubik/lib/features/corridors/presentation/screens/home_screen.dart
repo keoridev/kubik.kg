@@ -8,10 +8,244 @@ import 'package:kubik/features/auth/models/auth_user.dart' as auth;
 import 'package:kubik/features/corridors/cubit/corridors_cubit.dart';
 import 'package:kubik/features/corridors/cubit/corridors_state.dart';
 import 'package:kubik/features/corridors/models/batch_trip.dart';
+import 'package:kubik/core/network/widgets/data_mode_switch_button.dart';
+import 'package:kubik/core/network/widgets/data_source_sheet.dart';
 import 'package:kubik/features/corridors/presentation/screens/driver_mode_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
+
+  void _showProfileQuickSheet(BuildContext context, CorridorsState state, CorridorsCubit cubit) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return BlocBuilder<AuthCubit, AuthState>(
+          builder: (context, authState) {
+            final user = authState.user;
+            final isSeller = state.isSeller;
+            final titleName = isSeller
+                ? (user?.workshop?.workshopName ?? 'Швейный цех "Айпери"')
+                : (user?.driver?.fullName ?? 'Азамат Касымов');
+            final subInfo = isSeller
+                ? (user?.workshop?.district ?? 'Район ТЭЦ')
+                : '${user?.driver?.truckModel ?? "Hyundai Porter II"} • 01KG 774 AB';
+
+            return SafeArea(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Pull indicator
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: AppColors.border,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+
+                    // Profile User Card
+                    Row(
+                      children: [
+                        Container(
+                          width: 52,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            color: AppColors.electricBlueLight,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            isSeller ? Icons.storefront_rounded : Icons.local_shipping_rounded,
+                            color: AppColors.electricBlue,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                titleName,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                subInfo,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                    const Divider(color: AppColors.border, height: 1),
+                    const SizedBox(height: 18),
+
+                    // 1. Role Switcher
+                    const Text(
+                      'Режим приложения',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: InkWell(
+                            onTap: () {
+                              cubit.switchRole(UserRole.sellerWorkshop);
+                              context.read<AuthCubit>().switchRole(auth.UserRole.workshop);
+                              Navigator.of(ctx).pop();
+                            },
+                            borderRadius: BorderRadius.circular(16),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: isSeller ? AppColors.electricBlueLight : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: isSeller ? AppColors.electricBlue : AppColors.border,
+                                  width: isSeller ? 2 : 1,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.storefront_rounded,
+                                    color: isSeller ? AppColors.electricBlue : AppColors.textSecondary,
+                                    size: 24,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Швейный цех',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: isSeller ? FontWeight.w800 : FontWeight.w600,
+                                      color: isSeller ? AppColors.electricBlueDark : AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: InkWell(
+                            onTap: () {
+                              cubit.switchRole(UserRole.porterDriver);
+                              context.read<AuthCubit>().switchRole(auth.UserRole.driver);
+                              Navigator.of(ctx).pop();
+                            },
+                            borderRadius: BorderRadius.circular(16),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 180),
+                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: !isSeller ? AppColors.electricBlueLight : Colors.white,
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: !isSeller ? AppColors.electricBlue : AppColors.border,
+                                  width: !isSeller ? 2 : 1,
+                                ),
+                              ),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    Icons.local_shipping_rounded,
+                                    color: !isSeller ? AppColors.electricBlue : AppColors.textSecondary,
+                                    size: 24,
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    'Водитель',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: !isSeller ? FontWeight.w800 : FontWeight.w600,
+                                      color: !isSeller ? AppColors.electricBlueDark : AppColors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+
+                    // 2. Data Mode Switcher (Server vs Mock)
+                    const Text(
+                      'Источник данных',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const DataModeSwitchButton(isCompact: false),
+                    const SizedBox(height: 20),
+
+                    // 3. Navigation Links
+                    OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        context.push('/profile');
+                      },
+                      icon: const Icon(Icons.badge_outlined, size: 20),
+                      label: const Text('Открыть кабинет компании', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size.fromHeight(48),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.of(ctx).pop();
+                        context.push('/welcome');
+                      },
+                      icon: const Icon(Icons.logout_rounded, size: 18, color: Colors.redAccent),
+                      label: const Text('Сменить аккаунт / Выйти', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w700)),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,187 +262,96 @@ class HomeScreen extends StatelessWidget {
             title: FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
+              child: GestureDetector(
+                onLongPress: () => DataSourceSheet.show(context),
+                behavior: HitTestBehavior.opaque,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Electric Blue Logo Icon Badge
+                    Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: AppColors.electricBlue,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(Icons.layers_rounded, color: Colors.white, size: 18),
+                    ),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'JolCargo',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.textPrimary,
+                        letterSpacing: -0.3,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.background,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: const Text(
+                        'Бишкек',
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              // Clean Profile / Role Switch Button
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () => _showProfileQuickSheet(context, state, cubit),
+                  borderRadius: BorderRadius.circular(14),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 14),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.darkBlock,
-                      borderRadius: BorderRadius.circular(10),
+                      color: AppColors.electricBlueLight,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.electricBlue.withValues(alpha: 0.2)),
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.layers_rounded, color: AppColors.emerald, size: 16),
-                        SizedBox(width: 6),
+                        Icon(
+                          state.isSeller ? Icons.storefront_rounded : Icons.local_shipping_rounded,
+                          color: AppColors.electricBlue,
+                          size: 17,
+                        ),
+                        const SizedBox(width: 6),
                         Text(
-                          'JolCargo',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 0.3,
+                          state.isSeller ? 'Цех' : 'Водитель',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.electricBlueDark,
                           ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: AppColors.electricBlueDark,
+                          size: 16,
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.background,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.border),
-                    ),
-                    child: const Text(
-                      'Бишкек',
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.account_circle_outlined, color: AppColors.darkBlock, size: 24),
-                tooltip: 'Сменить роль или аккаунт',
-                onPressed: () => context.push('/welcome'),
-              ),
-              const SizedBox(width: 8),
-            ],
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(54),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: Container(
-                  height: 42,
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
-                    color: AppColors.background,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: InkWell(
-                          onTap: () {
-                            cubit.switchRole(UserRole.sellerWorkshop);
-                            context.read<AuthCubit>().switchRole(auth.UserRole.workshop);
-                          },
-                          borderRadius: BorderRadius.circular(9),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            decoration: BoxDecoration(
-                              color: state.isSeller ? Colors.white : Colors.transparent,
-                              borderRadius: BorderRadius.circular(9),
-                              boxShadow: state.isSeller
-                                  ? [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.05),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 1),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            alignment: Alignment.center,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.storefront_rounded,
-                                    size: 15,
-                                    color: state.isSeller ? AppColors.darkBlock : AppColors.textSecondary,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        'Я Цех / Селлер',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: state.isSeller ? FontWeight.w800 : FontWeight.w600,
-                                          color: state.isSeller ? AppColors.darkBlock : AppColors.textSecondary,
-                                        ),
-                                        maxLines: 1,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Expanded(
-                        child: InkWell(
-                          onTap: () {
-                            cubit.switchRole(UserRole.porterDriver);
-                            context.read<AuthCubit>().switchRole(auth.UserRole.driver);
-                          },
-                          borderRadius: BorderRadius.circular(9),
-                          child: AnimatedContainer(
-                            duration: const Duration(milliseconds: 180),
-                            decoration: BoxDecoration(
-                              color: state.isDriver ? Colors.white : Colors.transparent,
-                              borderRadius: BorderRadius.circular(9),
-                              boxShadow: state.isDriver
-                                  ? [
-                                      BoxShadow(
-                                        color: Colors.black.withValues(alpha: 0.05),
-                                        blurRadius: 4,
-                                        offset: const Offset(0, 1),
-                                      ),
-                                    ]
-                                  : null,
-                            ),
-                            alignment: Alignment.center,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 4),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.local_shipping_rounded,
-                                    size: 15,
-                                    color: state.isDriver ? AppColors.darkBlock : AppColors.textSecondary,
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: FittedBox(
-                                      fit: BoxFit.scaleDown,
-                                      child: Text(
-                                        'Я Водитель Портера',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          fontWeight: state.isDriver ? FontWeight.w800 : FontWeight.w600,
-                                          color: state.isDriver ? AppColors.darkBlock : AppColors.textSecondary,
-                                        ),
-                                        maxLines: 1,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
               ),
-            ),
+            ],
           ),
           body: state.isSeller ? _buildSellerView(context, state, cubit) : const DriverModeScreen(),
         );
@@ -218,495 +361,653 @@ class HomeScreen extends StatelessWidget {
 
   Widget _buildSellerView(BuildContext context, CorridorsState state, CorridorsCubit cubit) {
     final districts = [
-      'Мой цех: район ТЭЦ',
+      'р-н ТЭЦ (Мой цех)',
       'Восток-5',
-      'Ак-Орго',
       'мкр. Тунгуч',
       'Аламедин-1',
+      'Ак-Орго',
       'Кызыл-Аскер',
     ];
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 14, 18, 100),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 1. Sleek Minimalist Active Workshop Header
-          BlocBuilder<AuthCubit, AuthState>(
-            builder: (context, authState) {
-              final user = authState.user;
-              final wsName = user?.workshop?.workshopName ?? 'Швейный цех "Айпери"';
-              final wsDistrict = user?.workshop?.district ?? 'Район ТЭЦ';
-
-              return Container(
-                margin: const EdgeInsets.only(bottom: 16),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
+    return RefreshIndicator(
+      onRefresh: () => cubit.refresh(),
+      color: AppColors.electricBlue,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 120),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (state.isLoading)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: LinearProgressIndicator(
+                  minHeight: 3,
+                  backgroundColor: AppColors.border,
+                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.electricBlue),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: const BoxDecoration(
-                        color: AppColors.emerald,
-                        shape: BoxShape.circle,
+              ),
+
+            // 1. Where to Pick Up: Workshop District Selector
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.03),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppColors.electricBlueLight,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.location_on_rounded, color: AppColors.electricBlue, size: 20),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: RichText(
-                        text: TextSpan(
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            TextSpan(
-                              text: wsName,
-                              style: const TextStyle(
+                            Text(
+                              'Откуда забрать груз',
+                              style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.darkBlock,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.textSecondary,
                               ),
                             ),
-                            TextSpan(
-                              text: '  •  $wsDistrict',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w500,
-                                color: AppColors.textSecondary,
+                            Text(
+                              'Швейный цех «Айпери»',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
                               ),
                             ),
                           ],
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                       ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(color: AppColors.border, height: 1),
+                  const SizedBox(height: 10),
+
+                  const Text(
+                    'Выберите район цеха:',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textSecondary,
                     ),
-                    InkWell(
-                      onTap: () => context.push('/welcome'),
-                      borderRadius: BorderRadius.circular(8),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-                        child: Text(
-                          'Сменить',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.textSecondary,
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Horizontal pills for districts
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: districts.map((district) {
+                        final isSelected = state.selectedPickupDistrict == district ||
+                            (district.contains('ТЭЦ') && state.selectedPickupDistrict.contains('ТЭЦ'));
+
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: InkWell(
+                            onTap: () => cubit.selectDistrict(district),
+                            borderRadius: BorderRadius.circular(12),
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 150),
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: isSelected ? AppColors.electricBlue : AppColors.background,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: isSelected ? AppColors.electricBlue : AppColors.border,
+                                ),
+                              ),
+                              child: Text(
+                                district,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                  color: isSelected ? Colors.white : AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-
-          // 2. Minimalist Destination Hubs ("Куда везем партию?")
-          const Text(
-            'Куда везем партию?',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: AppColors.darkBlock,
-              letterSpacing: -0.3,
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // Clean, modern 2x2 grid without noisy badges
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: MediaQuery.sizeOf(context).width < 360 ? 1.35 : 1.5,
-            children: [
-              _buildCleanHubCard(
-                title: 'СЦ Wildberries',
-                subtitle: 'ул. Абаканская, 121',
-                icon: Icons.storefront_rounded,
-                isSelected: state.selectedHubId == 'wb',
-                onTap: () => cubit.selectHub('wb'),
-              ),
-              _buildCleanHubCard(
-                title: 'Рынок Дордой',
-                subtitle: 'Северная стоянка / Кожа',
-                icon: Icons.shopping_bag_outlined,
-                isSelected: state.selectedHubId == 'dordoi',
-                onTap: () => cubit.selectHub('dordoi'),
-              ),
-              _buildCleanHubCard(
-                title: 'Рынок Мадина',
-                subtitle: 'ул. Менделеева / Чүй',
-                icon: Icons.inventory_2_outlined,
-                isSelected: state.selectedHubId == 'madina',
-                onTap: () => cubit.selectHub('madina'),
-              ),
-              _buildCleanHubCard(
-                title: 'Фулфилмент-центры',
-                subtitle: 'Склады партнеров',
-                icon: Icons.warehouse_outlined,
-                isSelected: state.selectedHubId == 'fulfillment',
-                onTap: () => cubit.selectHub('fulfillment'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-
-          // 3. Quick District Selector (Clean horizontal pills)
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: districts.map((district) {
-                final isSelected = state.selectedPickupDistrict == district;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: InkWell(
-                    onTap: () => cubit.selectDistrict(district),
-                    borderRadius: BorderRadius.circular(10),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 150),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: isSelected ? AppColors.darkBlock : Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isSelected ? AppColors.darkBlock : AppColors.border,
-                        ),
-                      ),
-                      child: Text(
-                        district,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                          color: isSelected ? Colors.white : AppColors.textPrimary,
-                        ),
-                      ),
+                        );
+                      }).toList(),
                     ),
                   ),
-                );
-              }).toList(),
-            ),
-          ),
-          const SizedBox(height: 22),
-
-          // 4. Live Batches - Hero Cards with Visual Slot Layout
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Expanded(
-                child: Text(
-                  'Ближайшие сборные рейсы',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.darkBlock,
-                    letterSpacing: -0.2,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                ],
               ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppColors.emerald.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Row(
-                  children: [
-                    CircleAvatar(radius: 3, backgroundColor: AppColors.emerald),
-                    SizedBox(width: 5),
-                    Text(
-                      'Live',
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.emeraldDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: state.liveBatches.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 12),
-            itemBuilder: (context, index) {
-              final trip = state.liveBatches[index];
-              return _buildMinimalistBatchCard(context, trip);
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildCleanHubCard({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.darkBlock : Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected ? AppColors.darkBlock : AppColors.border,
-            width: 1.2,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.02),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
             ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Row(
+            const SizedBox(height: 20),
+
+            // 2. Where to Deliver: "Куда везем партию?" (Kaspi / Yandex Go style)
+            const Text(
+              'Куда везем партию?',
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+                letterSpacing: -0.3,
+              ),
+            ),
+            const SizedBox(height: 10),
+
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+              childAspectRatio: 1.05,
               children: [
-                Icon(
-                  icon,
-                  size: 18,
-                  color: isSelected ? AppColors.emerald : AppColors.darkBlock,
+                _buildDestinationCard(
+                  title: 'СЦ Wildberries',
+                  subtitle: 'ул. Абаканская, 121',
+                  badge: 'Хит • Каждые 30 мин',
+                  priceScheduleBadge: 'от 450 сом • каждые 30 мин',
+                  icon: Icons.storefront_rounded,
+                  iconBgColor: const Color(0xFFF3E8FF),
+                  iconColor: const Color(0xFF9333EA),
+                  isSelected: state.selectedHubId == 'wb',
+                  onTap: () => cubit.selectHub('wb'),
                 ),
-                const Spacer(),
-                if (isSelected)
-                  const Icon(Icons.check_circle_rounded, color: AppColors.emerald, size: 16),
+                _buildDestinationCard(
+                  title: 'Рынок Дордой',
+                  subtitle: 'Северная стоянка / Кожа',
+                  badge: 'Утренний сбор',
+                  priceScheduleBadge: 'от 400 сом • рейсы до 18:00',
+                  icon: Icons.shopping_bag_rounded,
+                  iconBgColor: AppColors.electricBlueLight,
+                  iconColor: AppColors.electricBlue,
+                  isSelected: state.selectedHubId == 'dordoi',
+                  onTap: () => cubit.selectHub('dordoi'),
+                ),
+                _buildDestinationCard(
+                  title: 'Рынок Мадина',
+                  subtitle: 'ул. Менделеева / Чүй',
+                  badge: 'Ткани и фурнитура',
+                  priceScheduleBadge: 'от 400 сом • доставка ткани',
+                  icon: Icons.inventory_2_rounded,
+                  iconBgColor: AppColors.emeraldLight,
+                  iconColor: AppColors.emeraldDark,
+                  isSelected: state.selectedHubId == 'madina',
+                  onTap: () => cubit.selectHub('madina'),
+                ),
+                _buildDestinationCard(
+                  title: 'Фулфилмент',
+                  subtitle: 'Склады партнеров',
+                  badge: 'Упаковка и WB',
+                  priceScheduleBadge: 'от 350 сом • 12 складов',
+                  icon: Icons.warehouse_rounded,
+                  iconBgColor: AppColors.orangeLight,
+                  iconColor: AppColors.orangeDark,
+                  isSelected: state.selectedHubId == 'fulfillment',
+                  onTap: () => cubit.selectHub('fulfillment'),
+                ),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w800,
-                color: isSelected ? Colors.white : AppColors.darkBlock,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 1),
-            Text(
-              subtitle,
-              style: TextStyle(
-                fontSize: 10,
-                color: isSelected ? Colors.white60 : AppColors.textSecondary,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+            const SizedBox(height: 24),
 
-  Widget _buildMinimalistBatchCard(BuildContext context, BatchTrip trip) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Row 1: Departure Time & Driver Rating
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: AppColors.darkBlock,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
+            // 3. Batches List Header
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Expanded(
                   child: Text(
-                    trip.departureTime,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
+                    'Ближайшие сборные рейсы',
+                    style: TextStyle(
+                      fontSize: 20,
                       fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                      letterSpacing: -0.3,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppColors.emeraldLight,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      CircleAvatar(radius: 3, backgroundColor: AppColors.emerald),
+                      SizedBox(width: 5),
+                      Text(
+                        'Live',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.emeraldDark,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            // 4. Batch Cards
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: state.liveBatches.length,
+              separatorBuilder: (context, index) => const SizedBox(height: 14),
+              itemBuilder: (context, index) {
+                final trip = state.liveBatches[index];
+                return _buildModernBatchCard(context, trip);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDestinationCard({
+    required String title,
+    required String subtitle,
+    required String badge,
+    required String priceScheduleBadge,
+    required IconData icon,
+    required Color iconBgColor,
+    required Color iconColor,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.electricBlueLight : Colors.white,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: isSelected ? AppColors.electricBlue : AppColors.border,
+              width: isSelected ? 2.0 : 1.0,
+            ),
+            boxShadow: [
+              BoxShadow(
+                color: isSelected
+                    ? AppColors.electricBlue.withValues(alpha: 0.12)
+                    : Colors.black.withValues(alpha: 0.02),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
               ),
-              const SizedBox(width: 8),
-              Text(
-                '★ ${trip.driverRating}',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.textSecondary,
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              // Semi-transparent Watermark Icon in bottom-right corner (opacity: 0.06, size: 72px)
+              Positioned(
+                right: -8,
+                bottom: -8,
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0.06,
+                    child: Icon(icon, size: 72, color: iconColor),
+                  ),
+                ),
+              ),
+
+              // Card Content
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Top: Icon badge + checkmark
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: iconBgColor,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(icon, size: 20, color: iconColor),
+                        ),
+                        if (isSelected)
+                          const Icon(Icons.check_circle_rounded, color: AppColors.electricBlue, size: 20),
+                      ],
+                    ),
+
+                    // Middle: Title & Subtitle
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: isSelected ? AppColors.electricBlueDark : AppColors.textPrimary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+
+                    // Bottom: Price & Frequency Badge
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? AppColors.electricBlue.withValues(alpha: 0.15)
+                              : AppColors.background,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: isSelected
+                                ? AppColors.electricBlue.withValues(alpha: 0.3)
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Text(
+                          priceScheduleBadge,
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                            color: isSelected ? AppColors.electricBlueDark : AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
+        ),
+      ),
+    );
+  }
 
-          // Row 1b: Corridor
-          Text(
-            trip.originCorridor,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: AppColors.darkBlock,
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
+  Widget _buildModernBatchCard(BuildContext context, BatchTrip trip) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.03),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Row 1: Time badge & Driver Rating
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.electricBlueLight,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.access_time_filled_rounded, size: 13, color: AppColors.electricBlue),
+                        const SizedBox(width: 4),
+                        Text(
+                          trip.departureTime.startsWith('Выезд') ? trip.departureTime : 'Выезд: ${trip.departureTime}',
+                          style: const TextStyle(
+                            color: AppColors.electricBlueDark,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.star_rounded, size: 15, color: Colors.amber),
+                  const SizedBox(width: 3),
+                  Text(
+                    '${trip.driverRating}',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
           const SizedBox(height: 12),
 
-          // Row 2: Destination Hub
-          Row(
-            children: [
-              const Icon(Icons.arrow_forward_rounded, size: 14, color: AppColors.emerald),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  trip.destinationHub,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.darkBlock,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Row 3: Minimalist 6-Slot Visualizer (Uber Pool for Porter Bed)
+          // Row 2: Route Visualizer
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.background,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
               children: [
+                const Icon(Icons.radio_button_checked, size: 16, color: AppColors.electricBlue),
+                const SizedBox(width: 8),
                 Expanded(
-                  child: Row(
-                    children: List.generate(6, (slotIdx) {
-                      final isOccupied = slotIdx < trip.occupiedSlots;
-                      final slotLabel = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'][slotIdx];
-                      return Expanded(
-                        child: Container(
-                          height: 24,
-                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                          decoration: BoxDecoration(
-                            color: isOccupied ? AppColors.darkBlock : Colors.white,
-                            borderRadius: BorderRadius.circular(5),
-                            border: Border.all(
-                              color: isOccupied ? AppColors.darkBlock : AppColors.border,
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            slotLabel,
-                            style: TextStyle(
-                              fontSize: 9,
-                              fontWeight: FontWeight.w800,
-                              color: isOccupied ? Colors.white60 : AppColors.textSecondary,
-                            ),
-                          ),
-                        ),
-                      );
-                    }),
+                  child: Text(
+                    trip.originCorridor,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const SizedBox(width: 8),
-                FittedBox(
-                  fit: BoxFit.scaleDown,
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 6),
+                  child: Icon(Icons.arrow_forward_rounded, size: 16, color: AppColors.textSecondary),
+                ),
+                Expanded(
                   child: Text(
-                    '${trip.availableSlots} своб.',
+                    trip.destinationHub,
                     style: const TextStyle(
-                      fontSize: 11,
+                      fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.emeraldDark,
+                      color: AppColors.electricBlueDark,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
 
-          // Row 4: Single Clear Action Button
-          SizedBox(
-            height: 44,
-            child: ElevatedButton(
-              onPressed: () {
-                context.push('/cargo-bay', extra: trip);
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.emerald,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                elevation: 0,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        'Выбрать слот от ${trip.baseSlotPriceSom} сом',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
+          // Row 3: Truck Space Visualizer (NO letters A1..C2!)
+          Row(
+            children: [
+              Expanded(
+                flex: 3,
+                child: Row(
+                  children: List.generate(6, (slotIdx) {
+                    final isOccupied = slotIdx < trip.occupiedSlots;
+                    return Expanded(
+                      child: Container(
+                        height: 22,
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        decoration: BoxDecoration(
+                          color: isOccupied ? const Color(0xFFE2E8F0) : Colors.white,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(
+                            color: isOccupied ? const Color(0xFFCBD5E1) : AppColors.electricBlue,
+                            width: isOccupied ? 1 : 1.5,
+                          ),
                         ),
+                        child: isOccupied
+                            ? const Icon(
+                                Icons.lock_rounded,
+                                size: 11,
+                                color: AppColors.textSecondary,
+                              )
+                            : null, // Чистый пустой прямоугольник с синей рамкой
                       ),
+                    );
+                  }),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                flex: 2,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    'Свободно ${trip.availableSlots} из 6 мест',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.electricBlueDark,
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.arrow_forward_rounded, size: 16),
-                ],
+                ),
               ),
-            ),
+            ],
+          ),
+          const SizedBox(height: 16),
+
+          // Row 4: Price & Book Button
+          Row(
+            children: [
+              // Price column
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Весь Портер 1 300 сом',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: AppColors.textMuted,
+                        decoration: TextDecoration.lineThrough,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Row(
+                        children: [
+                          Text(
+                            'от ${trip.baseSlotPriceSom} сом',
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                              color: AppColors.textPrimary,
+                              letterSpacing: -0.3,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppColors.emeraldLight,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              'Выгода ${1300 - trip.baseSlotPriceSom} с',
+                              style: const TextStyle(
+                                color: AppColors.emeraldDark,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+
+              // Button
+              ElevatedButton.icon(
+                onPressed: () {
+                  context.push('/cargo-bay', extra: trip);
+                },
+                icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                label: const Text('Выбрать', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.electricBlue,
+                  foregroundColor: Colors.white,
+                  minimumSize: const Size(110, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  elevation: 0,
+                ),
+              ),
+            ],
           ),
         ],
       ),
     );
   }
 }
-

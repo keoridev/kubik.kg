@@ -42,7 +42,7 @@ class HistoryScreen extends StatelessWidget {
               ),
               child: Column(
                 children: [
-                  const Icon(Icons.qr_code_2, size: 84, color: AppColors.darkBlock),
+                  const Icon(Icons.qr_code_2_rounded, size: 84, color: AppColors.textPrimary),
                   const SizedBox(height: 6),
                   Text(
                     'ШК приемки: ${order.id}-WB-BISHKEK',
@@ -69,11 +69,11 @@ class HistoryScreen extends StatelessWidget {
           ElevatedButton(
             onPressed: () => Navigator.of(ctx).pop(),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.darkBlock,
+              backgroundColor: AppColors.electricBlue,
               minimumSize: const Size.fromHeight(48),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
             ),
-            child: const Text('Закрыть', style: TextStyle(color: Colors.white)),
+            child: const Text('Закрыть', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ],
       ),
@@ -150,13 +150,13 @@ class HistoryScreen extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                 decoration: BoxDecoration(
-                                  color: AppColors.darkBlock,
+                                  color: AppColors.electricBlueLight,
                                   borderRadius: BorderRadius.circular(8),
                                 ),
                                 child: Text(
                                   '#${order.id}',
                                   style: const TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.electricBlueDark,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -182,19 +182,19 @@ class HistoryScreen extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.emerald.withValues(alpha: 0.12),
+                            color: AppColors.emeraldLight,
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.check, size: 12, color: AppColors.emeraldDark),
+                              Icon(Icons.check_circle_rounded, size: 13, color: AppColors.emeraldDark),
                               SizedBox(width: 4),
                               Text(
                                 'Сдано в хаб',
                                 style: TextStyle(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w800,
                                   color: AppColors.emeraldDark,
                                 ),
                               ),
@@ -211,7 +211,7 @@ class HistoryScreen extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.darkBlock,
+                        color: AppColors.textPrimary,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -303,18 +303,20 @@ class HistoryScreen extends StatelessWidget {
                               context.go('/');
                             },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.darkBlock,
+                              backgroundColor: AppColors.electricBlue,
+                              foregroundColor: Colors.white,
                               minimumSize: const Size.fromHeight(44),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(12),
                               ),
+                              elevation: 0,
                             ),
                             child: const Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.refresh, size: 16, color: Colors.white),
+                                Icon(Icons.refresh_rounded, size: 16, color: Colors.white),
                                 SizedBox(width: 6),
-                                Text('Повторить', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Colors.white)),
+                                Text('Повторить', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white)),
                               ],
                             ),
                           ),

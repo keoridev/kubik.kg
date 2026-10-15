@@ -11,12 +11,18 @@ class CorridorsState extends Equatable {
   final String selectedPickupDistrict;
   final String selectedHubId;
   final List<BatchTrip> liveBatches;
+  final bool isLoading;
+  final String? errorMessage;
+  final bool isBackendSource;
 
   const CorridorsState({
     required this.currentRole,
     required this.selectedPickupDistrict,
     required this.selectedHubId,
     required this.liveBatches,
+    this.isLoading = false,
+    this.errorMessage,
+    this.isBackendSource = false,
   });
 
   bool get isSeller => currentRole == UserRole.sellerWorkshop;
@@ -27,12 +33,19 @@ class CorridorsState extends Equatable {
     String? selectedPickupDistrict,
     String? selectedHubId,
     List<BatchTrip>? liveBatches,
+    bool? isLoading,
+    String? errorMessage,
+    bool? isBackendSource,
+    bool clearError = false,
   }) {
     return CorridorsState(
       currentRole: currentRole ?? this.currentRole,
       selectedPickupDistrict: selectedPickupDistrict ?? this.selectedPickupDistrict,
       selectedHubId: selectedHubId ?? this.selectedHubId,
       liveBatches: liveBatches ?? this.liveBatches,
+      isLoading: isLoading ?? this.isLoading,
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      isBackendSource: isBackendSource ?? this.isBackendSource,
     );
   }
 
@@ -42,5 +55,8 @@ class CorridorsState extends Equatable {
         selectedPickupDistrict,
         selectedHubId,
         liveBatches,
+        isLoading,
+        errorMessage,
+        isBackendSource,
       ];
 }

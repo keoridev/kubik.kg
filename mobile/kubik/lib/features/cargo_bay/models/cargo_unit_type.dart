@@ -8,7 +8,7 @@ extension CargoUnitTypeX on CargoUnitType {
   String get title {
     switch (this) {
       case CargoUnitType.bags:
-        return 'Баулы / Мешки';
+        return 'Мешки (Баулы)';
       case CargoUnitType.boxes:
         return 'Коробки WB';
       case CargoUnitType.rolls:

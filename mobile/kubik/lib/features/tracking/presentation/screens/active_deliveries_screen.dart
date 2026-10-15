@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../corridors/models/batch_trip.dart';
 import '../../cubit/tracking_cubit.dart';
 import '../../cubit/tracking_state.dart';
 import '../../models/active_delivery.dart';
+import '../widgets/bishkek_live_map_widget.dart';
 
 class ActiveDeliveriesScreen extends StatelessWidget {
   const ActiveDeliveriesScreen({super.key});
@@ -19,7 +23,7 @@ class ActiveDeliveriesScreen extends StatelessWidget {
             margin: const EdgeInsets.only(right: 16),
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: AppColors.emerald.withValues(alpha: 0.12),
+              color: AppColors.emeraldLight,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: AppColors.emerald.withValues(alpha: 0.3)),
             ),
@@ -115,7 +119,16 @@ class ActiveDeliveriesScreen extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Order ID & Status
+          // 1. Live Bishkek GPS Tracking Map
+          BishkekLiveMapWidget(
+            currentStepIndex: delivery.currentStepIndex,
+            progressPercent: delivery.progressPercent,
+            truckPlate: order.porterPlate,
+            currentDistrict: delivery.driverLocationDescription,
+          ),
+          const SizedBox(height: 16),
+
+          // 2. Order ID & Status
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -124,13 +137,13 @@ class ActiveDeliveriesScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.darkBlock,
+                      color: AppColors.electricBlueLight,
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Text(
                       '#${order.id}',
                       style: const TextStyle(
-                        color: Colors.white,
+                        color: AppColors.electricBlueDark,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
                       ),
@@ -150,7 +163,7 @@ class ActiveDeliveriesScreen extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.emerald.withValues(alpha: 0.12),
+                  color: AppColors.emeraldLight,
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: Text(
@@ -203,7 +216,7 @@ class ActiveDeliveriesScreen extends StatelessWidget {
                 ),
                 Row(
                   children: [
-                    const Icon(Icons.location_on, size: 12, color: AppColors.orange),
+                    const Icon(Icons.location_on_rounded, size: 14, color: AppColors.orangeDark),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -239,9 +252,9 @@ class ActiveDeliveriesScreen extends StatelessWidget {
               Text(
                 '${(delivery.progressPercent * 100).toInt()}%',
                 style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.darkBlock,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.textPrimary,
                 ),
               ),
             ],
@@ -258,22 +271,23 @@ class ActiveDeliveriesScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
 
-          // Driver & Transport Card
+          // Driver & Transport Card (Light, Clean Design)
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.darkBlock,
+              color: AppColors.background,
               borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.border),
             ),
             child: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: AppColors.darkBlockLight,
-                    borderRadius: BorderRadius.circular(10),
+                    color: AppColors.electricBlueLight,
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(Icons.local_shipping, color: AppColors.emerald, size: 20),
+                  child: const Icon(Icons.local_shipping_rounded, color: AppColors.electricBlue, size: 22),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -283,31 +297,52 @@ class ActiveDeliveriesScreen extends StatelessWidget {
                       Text(
                         '${order.driverName} • ${order.porterPlate}',
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         order.porterModel,
                         style: const TextStyle(
-                          color: AppColors.textMuted,
-                          fontSize: 11,
+                          color: AppColors.textSecondary,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
                   ),
                 ),
-                IconButton(
-                  icon: const Icon(Icons.phone, color: AppColors.emerald),
-                  onPressed: () {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Вызов водителя: ${order.driverPhone} (${order.driverName})'),
-                        duration: const Duration(seconds: 2),
+                Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () async {
+                      final cleanPhone = order.driverPhone.replaceAll(RegExp(r'[^0-9+]'), '');
+                      final uri = Uri.parse('tel:$cleanPhone');
+                      try {
+                        await launchUrl(uri);
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Телефон водителя: ${order.driverPhone} (${order.driverName})'),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.emeraldLight,
+                        borderRadius: BorderRadius.circular(12),
                       ),
-                    );
-                  },
+                      child: const Icon(Icons.phone_rounded, color: AppColors.emeraldDark, size: 20),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -323,14 +358,87 @@ class ActiveDeliveriesScreen extends StatelessWidget {
               title: const Text(
                 'Детали маршрута и чекпоинты',
                 style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.darkBlock,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
                 ),
               ),
               children: [
                 const SizedBox(height: 8),
+
+                // Visual route timeline badge
+                Container(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.electricBlueLight,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.electricBlue.withValues(alpha: 0.2)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.alt_route_rounded, color: AppColors.electricBlueDark, size: 20),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Восток-5 (17:40) ➔ ТЭЦ (18:05) ➔ Аламедин-1 (18:20) ➔ СЦ WB Абаканская (18:40)',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.electricBlueDark,
+                            height: 1.3,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // Route checkpoints
                 ...delivery.routeCheckpoints.map((cp) => _buildCheckpointTile(cp)),
+
+                // Button: Show QR code for driver
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, bottom: 8),
+                  child: ElevatedButton.icon(
+                    onPressed: () {
+                      context.push(
+                        '/tracking-qr',
+                        extra: {
+                          'batchTrip': BatchTrip(
+                            id: order.id,
+                            originCorridor: '${order.pickup.name} ➔ ${order.destination.name}',
+                            destinationHub: order.destination.name,
+                            departureTime: order.estimatedArrival,
+                            driverName: order.driverName,
+                            driverRating: 4.9,
+                            truckModel: '${order.porterModel} • ${order.porterPlate}',
+                            totalSlots: 6,
+                            occupiedSlots: 3,
+                            baseSlotPriceSom: order.totalPrice,
+                          ),
+                          'bookedSlots': const ['B1'],
+                          'paidAmountSom': order.totalPrice,
+                          'savedSom': order.savings > 0 ? order.savings : 850,
+                        },
+                      );
+                    },
+                    icon: const Icon(Icons.qr_code_rounded, size: 20),
+                    label: const Text(
+                      'Показать мой QR-код погрузки для водителя',
+                      style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.electricBlue,
+                      foregroundColor: Colors.white,
+                      minimumSize: const Size.fromHeight(48),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      elevation: 0,
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
@@ -354,11 +462,11 @@ class ActiveDeliveriesScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.fast_forward, size: 16, color: AppColors.darkBlock),
+                  Icon(Icons.fast_forward_rounded, size: 18, color: AppColors.electricBlue),
                   SizedBox(width: 8),
                   Text(
                     'Смоделировать следующий этап рейса',
-                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textPrimary),
                   ),
                 ],
               ),
@@ -375,10 +483,10 @@ class ActiveDeliveriesScreen extends StatelessWidget {
 
     if (cp.isCompleted) {
       indicatorColor = AppColors.emerald;
-      icon = Icons.check_circle;
+      icon = Icons.check_circle_rounded;
     } else if (cp.isCurrent) {
-      indicatorColor = AppColors.orange;
-      icon = Icons.radio_button_checked;
+      indicatorColor = AppColors.electricBlue;
+      icon = Icons.radio_button_checked_rounded;
     } else {
       indicatorColor = AppColors.border;
       icon = Icons.radio_button_unchecked;
@@ -404,7 +512,7 @@ class ActiveDeliveriesScreen extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: cp.isCurrent ? FontWeight.w800 : FontWeight.w600,
-                          color: cp.isCurrent ? AppColors.darkBlock : AppColors.textPrimary,
+                          color: cp.isCurrent ? AppColors.electricBlueDark : AppColors.textPrimary,
                         ),
                       ),
                     ),

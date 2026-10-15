@@ -186,7 +186,7 @@ class ScaffoldWithBottomNav extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.darkBlock : Colors.transparent,
+            color: isSelected ? AppColors.electricBlueLight : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Row(
@@ -195,16 +195,16 @@ class ScaffoldWithBottomNav extends StatelessWidget {
               Icon(
                 icon,
                 size: 20,
-                color: isSelected ? AppColors.emerald : AppColors.textSecondary,
+                color: isSelected ? AppColors.electricBlue : AppColors.textSecondary,
               ),
               if (isSelected) ...[
                 const SizedBox(width: 8),
                 Text(
                   label,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: Colors.white,
+                    color: AppColors.electricBlue,
                   ),
                 ),
               ],

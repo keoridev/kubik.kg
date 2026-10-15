@@ -10,19 +10,23 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('JolCargo'), findsOneWidget);
-    expect(find.text('Я Цех / Селлер'), findsOneWidget);
     expect(find.text('Куда везем партию?'), findsOneWidget);
 
-    // Tap on role switch to driver mode
-    await tester.tap(find.text('Я Водитель Портера'));
+    // Tap on role badge in app bar to open quick settings sheet
+    await tester.tap(find.text('Цех'));
+    await tester.pumpAndSettle();
+
+    // Switch to driver mode
+    await tester.tap(find.text('Водитель'));
     await tester.pumpAndSettle();
 
     // Verify DriverModeScreen components
-    expect(find.textContaining('Сборный рейс #204 • Заработок:'), findsOneWidget);
-    expect(find.textContaining('1 500'), findsOneWidget);
-    expect(find.text('10:00'), findsOneWidget);
-    expect(find.textContaining('АЛГОРИТМ LIFO'), findsOneWidget);
+    expect(find.text('Заработок за рейс:'), findsOneWidget);
+    expect(find.textContaining('1 500 сом'), findsOneWidget);
+    expect(find.textContaining('10:00'), findsOneWidget);
     expect(find.text('2GIS'), findsWidgets);
+    expect(find.byIcon(Icons.phone_in_talk), findsWidgets);
+    expect(find.text('Камера и фото'), findsWidgets);
   });
 
   testWidgets('TrackingQrScreen renders Escrow protection, QR code, PIN and scan simulation', (WidgetTester tester) async {

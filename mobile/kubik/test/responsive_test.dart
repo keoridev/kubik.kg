@@ -27,13 +27,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    // Switch to driver mode
-    await tester.tap(find.text('Я Водитель Портера'));
+    // Switch to driver mode via quick profile sheet
+    await tester.tap(find.text('Цех'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Водитель'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
     // Switch back to workshop mode
-    await tester.tap(find.text('Я Цех / Селлер'));
+    await tester.tap(find.text('Водитель'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Швейный цех'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
@@ -72,12 +76,16 @@ void main() {
     expect(tester.takeException(), isNull);
 
     // Switch to driver mode
-    await tester.tap(find.text('Я Водитель Портера'));
+    await tester.tap(find.text('Цех'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Водитель'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
     // Switch back to workshop mode
-    await tester.tap(find.text('Я Цех / Селлер'));
+    await tester.tap(find.text('Водитель'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Швейный цех'));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
