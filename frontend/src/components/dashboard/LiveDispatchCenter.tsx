@@ -1,0 +1,259 @@
+import React, { useState } from 'react';
+import { 
+  Truck, 
+  MapPin, 
+  Layers, 
+  Map as MapIcon, 
+} from 'lucide-react';
+import type { BatchTrip, CargoSlot, SlotCode, WaypointStop } from '../../types/jolcargo';
+import { BishkekRouteMap } from './BishkekRouteMap';
+import { PorterXrayBay } from './PorterXrayBay';
+
+interface LiveDispatchCenterProps {
+  trips: BatchTrip[];
+  selectedTripId: string;
+  onSelectTrip: (id: string) => void;
+  onTriggerRescueHotDrop: (tripId: string) => void;
+  onUpdateSlot: (updatedSlot: CargoSlot) => void;
+  onSwapSlots: (fromCode: SlotCode, toCode: SlotCode) => void;
+  onPreviewPhoto: (url: string) => void;
+  onPreviewWbPass: (stop: WaypointStop) => void;
+}
+
+export const LiveDispatchCenter: React.FC<LiveDispatchCenterProps> = ({
+  trips,
+  selectedTripId,
+  onSelectTrip,
+  onTriggerRescueHotDrop,
+  onUpdateSlot,
+  onSwapSlots,
+  onPreviewPhoto,
+  onPreviewWbPass,
+}) => {
+  const [hubFilter, setHubFilter] = useState<string>('all');
+  const [activeInspectorTab, setActiveInspectorTab] = useState<'map' | 'xray'>('map');
+  const [rescuingTripId, setRescuingTripId] = useState<string | null>(null);
+
+  const activeTrip = trips.find((t) => t.id === selectedTripId) || trips[0];
+
+  const hubs = [
+    { id: 'all', label: 'Все' },
+    { id: 'СЦ Wildberries (ул. Абаканская, 121)', label: 'СЦ WB Абаканская' },
+    { id: 'Рынок Дордой', label: 'Дордой' },
+    { id: 'Рынок Мадина', label: 'Мадина' },
+    { id: 'Фулфилмент', label: 'Фулфилмент' },
+  ];
+
+  const filteredTrips = trips.filter((t) => {
+    if (hubFilter === 'all') return true;
+    return t.destinationHub === hubFilter;
+  });
+
+  const handleRescueClick = (e: React.MouseEvent, tripId: string) => {
+    e.stopPropagation();
+    setRescuingTripId(tripId);
+    setTimeout(() => {
+      onTriggerRescueHotDrop(tripId);
+      setRescuingTripId(null);
+    }, 1200);
+  };
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* ========================================================= */}
+      {/* LEFT COLUMN (5 cols) — Очередь сборных рейсов             */}
+      {/* ========================================================= */}
+      <div className="lg:col-span-5 space-y-4">
+        {/* Hub Filters */}
+        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h3 className="font-bold text-slate-800 text-xs uppercase tracking-wider flex items-center gap-2">
+              <Truck className="w-4 h-4 text-blue-600" />
+              <span>Сборные рейсы</span>
+            </h3>
+            <span className="text-xs text-slate-400">
+              {filteredTrips.length} на линии
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {hubs.map((hub) => (
+              <button
+                key={hub.id}
+                onClick={() => setHubFilter(hub.id)}
+                className={`px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
+                  hubFilter === hub.id
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                }`}
+              >
+                {hub.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Trips List Cards */}
+        <div className="space-y-3">
+          {filteredTrips.map((trip) => {
+            const isSelected = trip.id === activeTrip.id;
+            const occupiedCount = trip.slots.filter((s) => s.status !== 'available').length;
+            const percent = Math.round((occupiedCount / 6) * 100);
+            const isNeedsDiscount = occupiedCount < 4;
+            const isRescuingThis = rescuingTripId === trip.id;
+
+            return (
+              <div
+                key={trip.id}
+                onClick={() => onSelectTrip(trip.id)}
+                className={`p-5 rounded-2xl border transition-all cursor-pointer bg-white ${
+                  isSelected
+                    ? 'border-blue-600 ring-2 ring-blue-500/10 shadow-sm'
+                    : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                {/* Header: Batch ID, Driver & Plate */}
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-slate-900">
+                      {trip.id}
+                    </span>
+                    <span className="text-slate-300">•</span>
+                    <span className="text-xs font-semibold text-slate-800">
+                      {trip.driverName}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-slate-400">
+                    {trip.truckPlate}
+                  </span>
+                </div>
+
+                {/* Corridor & Destination */}
+                <div className="mb-3">
+                  <div className="text-xs font-medium text-slate-700">
+                    {trip.destinationHub}
+                  </div>
+                  <div className="text-[11px] text-slate-400 truncate flex items-center gap-1 mt-0.5">
+                    <MapPin className="w-3 h-3 shrink-0" />
+                    <span>{trip.corridorName}</span>
+                  </div>
+                </div>
+
+                {/* Slender Neat Progress Bar + Text */}
+                <div className="space-y-1.5 mb-3">
+                  <div className="flex items-center justify-between text-xs text-slate-600">
+                    <span className="font-medium">
+                      Занято {occupiedCount} из 6 мест
+                    </span>
+                    <span className="text-slate-400">
+                      Выезд в {trip.departureTime}
+                    </span>
+                  </div>
+                  <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                    <div 
+                      className={`h-full rounded-full transition-all duration-300 ${
+                        occupiedCount >= 5 ? 'bg-blue-600' : 'bg-slate-400'
+                      }`}
+                      style={{ width: `${percent}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* Quiet Financial Summary & Optional Small Discount Button */}
+                <div className="flex items-center justify-between pt-2 border-t border-slate-100 text-[11px] text-slate-500">
+                  <div>
+                    Собрано: <span className="font-bold text-slate-800">{trip.totalCollectedSom} с</span>
+                    {' • '}
+                    Водителю: <span className="font-semibold text-slate-700">{trip.driverPayoutSom} с</span>
+                  </div>
+
+                  {/* Small Neat Button: "Сделать скидку -30%" */}
+                  {isNeedsDiscount && (
+                    <button
+                      onClick={(e) => handleRescueClick(e, trip.id)}
+                      disabled={isRescuingThis}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+                    >
+                      {isRescuingThis ? 'Отправка...' : 'Сделать скидку -30%'}
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ========================================================= */}
+      {/* RIGHT COLUMN (7 cols) — Инспектор выбранного рейса        */}
+      {/* ========================================================= */}
+      <div className="lg:col-span-7 space-y-4">
+        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800">
+                  {activeTrip.id}
+                </span>
+                <h3 className="font-bold text-slate-900 text-sm">
+                  {activeTrip.destinationHub}
+                </h3>
+              </div>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Водитель: {activeTrip.driverName} • Отправление в {activeTrip.departureTime} (ETA {activeTrip.etaTime})
+              </p>
+            </div>
+
+            {/* Minimalist Tabs: Map vs Cargo Bay */}
+            <div className="flex items-center p-1 bg-slate-100 rounded-xl">
+              <button
+                onClick={() => setActiveInspectorTab('map')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  activeInspectorTab === 'map'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <MapIcon className="w-3.5 h-3.5 text-blue-600" />
+                <span>Карта маршрута</span>
+              </button>
+
+              <button
+                onClick={() => setActiveInspectorTab('xray')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  activeInspectorTab === 'xray'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-500 hover:text-slate-900'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 text-blue-600" />
+                <span>Схема кузова 6 мест</span>
+              </button>
+            </div>
+          </div>
+
+          {/* TAB A: Daytime Map */}
+          {activeInspectorTab === 'map' && (
+            <BishkekRouteMap
+              trip={activeTrip}
+              onPreviewPhoto={onPreviewPhoto}
+              onPreviewWbPass={onPreviewWbPass}
+            />
+          )}
+
+          {/* TAB B: Porter 6-Slot Bay */}
+          {activeInspectorTab === 'xray' && (
+            <PorterXrayBay
+              slots={activeTrip.slots}
+              truckPlate={activeTrip.truckPlate}
+              driverName={activeTrip.driverName}
+              onUpdateSlot={onUpdateSlot}
+              onSwapSlots={onSwapSlots}
+              onPreviewPhoto={onPreviewPhoto}
+            />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
