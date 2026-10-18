@@ -26,6 +26,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       <TopBar
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
+        onToggleMobileMenu={() => setIsMobileSidebarOpen(true)}
       />
 
       {/* Main Content Area */}
@@ -42,11 +43,11 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
         {isMobileSidebarOpen && (
           <div
             onClick={() => setIsMobileSidebarOpen(false)}
-            className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs lg:hidden flex"
           >
             <div
               onClick={(e) => e.stopPropagation()}
-              className="w-64 bg-white h-full overflow-y-auto"
+              className="w-72 bg-white h-full shadow-2xl overflow-y-auto animate-in slide-in-from-left duration-200"
             >
               <Sidebar
                 activeTab={activeTab}
@@ -54,13 +55,14 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
                   onSelectTab(tab);
                   setIsMobileSidebarOpen(false);
                 }}
+                onClose={() => setIsMobileSidebarOpen(false)}
               />
             </div>
           </div>
         )}
 
         {/* Dynamic Workspace Container */}
-        <main className="flex-1 p-6 lg:p-8 max-w-[1600px] mx-auto w-full space-y-6 overflow-x-hidden">
+        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto w-full space-y-6 overflow-x-hidden">
           {children}
         </main>
       </div>

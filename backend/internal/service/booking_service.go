@@ -2,10 +2,8 @@ package service
 
 import (
 	"context"
-	"crypto/rand"
 	"fmt"
 	"log/slog"
-	"math/big"
 	"time"
 
 	"github.com/google/uuid"
@@ -61,6 +59,11 @@ func (s *BookingService) CreateBooking(ctx context.Context, params CreateBooking
 		return nil, domain.ErrInvalidCargoUnit
 	}
 
+	tripUUID, err := uuid.Parse(params.TripID)
+	if err != nil {
+		return nil, fmt.Errorf("invalid trip ID %q: %w", params.TripID, err)
+	}
+
 	// 1. Begin Database Transaction
 	tx, err := s.transactor.Begin(ctx)
 	if err != nil {
@@ -85,7 +88,7 @@ func (s *BookingService) CreateBooking(ctx context.Context, params CreateBooking
 				"trip_id", params.TripID,
 				"slot_code", slot.SlotCode,
 				"status", slot.Status,
-				"occupied_by", slot.OccupiedBy,
+				"occupied_by", slot.OccupiedByWorkshop,
 			)
 			return nil, domain.ErrSlotAlreadyBooked
 		}
@@ -105,7 +108,7 @@ func (s *BookingService) CreateBooking(ctx context.Context, params CreateBooking
 
 	booking := &domain.Booking{
 		ID:              bookingID,
-		TripID:          params.TripID,
+		TripID:          tripUUID,
 		WorkshopName:    params.WorkshopName,
 		ContactPhone:    params.ContactPhone,
 		PickupAddress:   params.PickupAddress,
@@ -194,7 +197,7 @@ func (s *BookingService) VerifyPinAndMarkLoaded(ctx context.Context, bookingID u
 	// Broadcast driver scan event to client so customer's screen transitions to "Груз на борту"
 	s.wsHub.Broadcast(&ws.EventMessage{
 		Type:   ws.EventDriverScanned,
-		TripID: booking.TripID,
+		TripID: booking.TripID.String(),
 		Payload: map[string]interface{}{
 			"booking_id":        booking.ID,
 			"status":            booking.Status,
@@ -208,13 +211,4 @@ func (s *BookingService) VerifyPinAndMarkLoaded(ctx context.Context, bookingID u
 
 func (s *BookingService) ListTripBookings(ctx context.Context, tripID string) ([]domain.Booking, error) {
 	return s.bookingRepo.ListByTripID(ctx, tripID)
-}
-
-func generateSecure4DigitPin() (string, error) {
-	max := big.NewInt(9000)
-	n, err := rand.Int(rand.Reader, max)
-	if err != nil {
-		return "", err
-	}
-	return fmt.Sprintf("%04d", n.Int64()+1000), nil
 }

@@ -1,9 +1,8 @@
-import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/theme/app_colors.dart';
-import '../../../../core/widgets/jolcargo_logo.dart';
+import '../widgets/delivery_truck_scene_painter.dart';
 
 class SplashScreen extends StatefulWidget {
   final Duration duration;
@@ -19,19 +18,28 @@ class SplashScreen extends StatefulWidget {
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   late AnimationController _mainController;
-  late Animation<double> _pulseAnimation;
 
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _textFadeAnimation;
+  // Staggered Animations
+  late Animation<double> _mapFade;
+  late Animation<double> _mapScale;
+  late Animation<double> _truckProgress;
+
+  late Animation<double> _titleFade;
+  late Animation<Offset> _titleSlide;
+  late Animation<double> _badgeScale;
+
+  late Animation<double> _subtitleFade;
+  late Animation<Offset> _subtitleSlide;
+
+  late Animation<double> _bottomFade;
   late Animation<double> _progressAnimation;
 
   int _stageIndex = 0;
   final List<String> _stages = [
-    'Инициализация коридоров Бишкека...',
-    'Синхронизация слотов в кузовах Porter...',
-    'Подключение GPS Live и Escrow-защиты...',
-    'Маршруты готовы к отправке!',
+    'Сбор партий: Восток-5 (Цех)...',
+    'Porter II в пути: пр. Чуй ➔ ТЭЦ...',
+    'Escrow-защита & WB накладные...',
+    'Доставлено на СЦ Wildberries ✓',
   ];
 
   @override
@@ -41,9 +49,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: Color(0xFF080C14),
-        systemNavigationBarIconBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: Colors.white,
+        systemNavigationBarIconBrightness: Brightness.dark,
       ),
     );
 
@@ -52,50 +60,73 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
       duration: widget.duration,
     );
 
-    _pulseAnimation = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween<double>(begin: 0.0, end: 1.0), weight: 25),
-      TweenSequenceItem(tween: Tween<double>(begin: 1.0, end: 0.2), weight: 25),
-      TweenSequenceItem(tween: Tween<double>(begin: 0.2, end: 1.0), weight: 25),
-      TweenSequenceItem(tween: Tween<double>(begin: 1.0, end: 0.5), weight: 25),
-    ]).animate(CurvedAnimation(parent: _mainController, curve: Curves.easeInOut));
+    // 1. Delivery card surfaces smoothly
+    _mapFade = CurvedAnimation(
+      parent: _mainController,
+      curve: const Interval(0.00, 0.35, curve: Curves.easeIn),
+    );
 
-    _scaleAnimation = TweenSequence<double>([
-      TweenSequenceItem(
-        tween: Tween<double>(begin: 0.3, end: 1.1)
-            .chain(CurveTween(curve: Curves.easeOutBack)),
-        weight: 60,
-      ),
-      TweenSequenceItem(
-        tween: Tween<double>(begin: 1.1, end: 1.0)
-            .chain(CurveTween(curve: Curves.easeInOut)),
-        weight: 40,
-      ),
-    ]).animate(
+    _mapScale = Tween<double>(begin: 0.90, end: 1.0).animate(
       CurvedAnimation(
         parent: _mainController,
-        curve: const Interval(0.0, 0.65),
+        curve: const Interval(0.05, 0.45, curve: Curves.easeOutBack),
       ),
     );
 
-    _fadeAnimation = CurvedAnimation(
+    // 2. Porter truck cruises smoothly along the route
+    _truckProgress = CurvedAnimation(
       parent: _mainController,
-      curve: const Interval(0.0, 0.35, curve: Curves.easeIn),
+      curve: const Interval(0.10, 0.92, curve: Curves.easeInOutCubic),
     );
 
-    _textFadeAnimation = CurvedAnimation(
+    // 3. Jolgo typography cascade
+    _titleFade = CurvedAnimation(
       parent: _mainController,
-      curve: const Interval(0.35, 0.75, curve: Curves.easeOut),
+      curve: const Interval(0.25, 0.55, curve: Curves.easeIn),
+    );
+
+    _titleSlide = Tween<Offset>(begin: const Offset(0, 0.35), end: Offset.zero).animate(
+      CurvedAnimation(
+        parent: _mainController,
+        curve: const Interval(0.25, 0.60, curve: Curves.easeOutCubic),
+      ),
+    );
+
+    _badgeScale = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _mainController,
+        curve: const Interval(0.38, 0.68, curve: Curves.easeOutBack),
+      ),
+    );
+
+    _subtitleFade = CurvedAnimation(
+      parent: _mainController,
+      curve: const Interval(0.38, 0.68, curve: Curves.easeIn),
+    );
+
+    _subtitleSlide = Tween<Offset>(begin: const Offset(0, 0.30), end: Offset.zero).animate(
+      CurvedAnimation(
+        parent: _mainController,
+        curve: const Interval(0.38, 0.70, curve: Curves.easeOutCubic),
+      ),
+    );
+
+    // 4. Bottom status and progress
+    _bottomFade = CurvedAnimation(
+      parent: _mainController,
+      curve: const Interval(0.18, 0.48, curve: Curves.easeIn),
     );
 
     _progressAnimation = CurvedAnimation(
       parent: _mainController,
-      curve: const Interval(0.2, 0.95, curve: Curves.easeInOutCubic),
+      curve: const Interval(0.10, 0.94, curve: Curves.easeInOutCubic),
     );
 
     _mainController.addListener(() {
       final progress = _mainController.value;
       final newStage = (progress * _stages.length).floor().clamp(0, _stages.length - 1);
       if (newStage != _stageIndex) {
+        HapticFeedback.selectionClick();
         setState(() => _stageIndex = newStage);
       }
     });
@@ -108,8 +139,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   }
 
   void _proceedToHome() {
-    HapticFeedback.mediumImpact();
-    // Reset status bar to dark icons for main app
+    HapticFeedback.lightImpact();
     SystemChrome.setSystemUIOverlayStyle(
       const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -118,8 +148,13 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
     );
-    if (mounted) {
+    if (!mounted) return;
+    try {
       context.go('/');
+    } catch (_) {
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
     }
   }
 
@@ -132,37 +167,23 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF080C14),
-      body: Stack(
-        children: [
-          // 1. Ambient Background Glows & Particles
-          Positioned.fill(
-            child: AnimatedBuilder(
-              animation: _mainController,
-              builder: (context, _) {
-                return CustomPaint(
-                  painter: _SplashBackgroundPainter(
-                    pulse: _pulseAnimation.value,
-                  ),
-                );
-              },
-            ),
-          ),
-
-          // 2. Skip Button in top right
-          SafeArea(
-            child: Align(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            // 1. Top Bar with Minimalist Skip Button
+            Align(
               alignment: Alignment.topRight,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: TextButton(
                   onPressed: _proceedToHome,
                   style: TextButton.styleFrom(
-                    backgroundColor: Colors.white.withValues(alpha: 0.08),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                    foregroundColor: AppColors.textSecondary,
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
+                      borderRadius: BorderRadius.circular(16),
+                      side: const BorderSide(color: AppColors.border),
                     ),
                   ),
                   child: const Row(
@@ -171,274 +192,288 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                       Text(
                         'Пропустить',
                         style: TextStyle(
-                          color: Colors.white70,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
+                          color: AppColors.textSecondary,
                         ),
                       ),
                       SizedBox(width: 4),
-                      Icon(Icons.arrow_forward_ios_rounded, color: Colors.white70, size: 10),
+                      Icon(Icons.arrow_forward_ios_rounded, size: 10, color: AppColors.textSecondary),
                     ],
                   ),
                 ),
               ),
             ),
-          ),
 
-          // 3. Central Brand Entrance (Hero)
-          Center(
-            child: AnimatedBuilder(
-              animation: _mainController,
-              builder: (context, child) {
-                return FadeTransition(
-                  opacity: _fadeAnimation,
-                  child: ScaleTransition(
-                    scale: _scaleAnimation,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // Pulsing Halo behind the 3D logo
-                        Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            // Outer Expanding Glow Ring
-                            Transform.scale(
-                              scale: 1.0 + (_pulseAnimation.value * 0.15),
+            // 2. Centerpiece: Animated Delivery Scene with Cruising Porter Truck + Jolgo Brand
+            Center(
+              child: SingleChildScrollView(
+                physics: const NeverScrollableScrollPhysics(),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: AnimatedBuilder(
+                    animation: _mainController,
+                    builder: (context, _) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Vector Delivery Truck & Route Scene Card
+                          FadeTransition(
+                            opacity: _mapFade,
+                            child: ScaleTransition(
+                              scale: _mapScale,
                               child: Container(
-                                width: 140,
-                                height: 140,
+                                width: double.infinity,
+                                height: 200,
                                 decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: RadialGradient(
-                                    colors: [
-                                      AppColors.electricBlue.withValues(alpha: 0.4),
-                                      AppColors.emerald.withValues(alpha: 0.15),
-                                      Colors.transparent,
-                                    ],
+                                  color: const Color(0xFFF8FAFC),
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(color: AppColors.border, width: 1.2),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.05),
+                                      blurRadius: 20,
+                                      offset: const Offset(0, 8),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(24),
+                                  child: CustomPaint(
+                                    size: Size.infinite,
+                                    painter: DeliveryTruckScenePainter(
+                                      progress: _truckProgress.value,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
+                          ),
+                          const SizedBox(height: 24),
 
-                            // Official JolCargo Kubik Generated Logo
-                            const Hero(
-                              tag: 'jolcargo_logo_hero',
-                              child: JolCargoLogo(
-                                size: 110,
-                                isDark: true,
+                          // Typography: Jolgo Title + Badge
+                          FadeTransition(
+                            opacity: _titleFade,
+                            child: SlideTransition(
+                              position: _titleSlide,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.center,
+                                  children: [
+                                    const Text(
+                                      'Jol',
+                                      style: TextStyle(
+                                        fontSize: 36,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.electricBlue,
+                                        letterSpacing: -0.5,
+                                      ),
+                                    ),
+                                    const Text(
+                                      'go',
+                                      style: TextStyle(
+                                        fontSize: 36,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.textPrimary,
+                                        letterSpacing: -0.5,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+
+                                    // Clean Logistics Badge
+                                    ScaleTransition(
+                                      scale: _badgeScale,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.electricBlueLight,
+                                          borderRadius: BorderRadius.circular(8),
+                                          border: Border.all(color: AppColors.electricBlue.withValues(alpha: 0.3)),
+                                        ),
+                                        child: const Text(
+                                          'CARGO • KUBIK',
+                                          style: TextStyle(
+                                            color: AppColors.electricBlue,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w800,
+                                            letterSpacing: 0.8,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+
+                          // Subtitle: Jolgo • Delivery by Route
+                          FadeTransition(
+                            opacity: _subtitleFade,
+                            child: SlideTransition(
+                              position: _subtitleSlide,
+                              child: const Column(
+                                children: [
+                                  Text(
+                                    'Умная доставка сборных грузов по Кыргызстану',
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  SizedBox(height: 4),
+                                  Text(
+                                    'Восток-5 ➔ Porter II ➔ СЦ Wildberries',
+                                    textAlign: TextAlign.center,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: AppColors.textMuted,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+
+            // 3. Bottom Precision Progress Line with Animated Stage Ticker
+            Positioned(
+              left: 24,
+              right: 24,
+              bottom: 32,
+              child: AnimatedBuilder(
+                animation: _mainController,
+                builder: (context, _) {
+                  return FadeTransition(
+                    opacity: _bottomFade,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // Animated Stage Ticker
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 280),
+                          transitionBuilder: (Widget child, Animation<double> animation) {
+                            return FadeTransition(
+                              opacity: animation,
+                              child: SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0.0, 0.45),
+                                  end: Offset.zero,
+                                ).animate(CurvedAnimation(
+                                  parent: animation,
+                                  curve: Curves.easeOutCubic,
+                                )),
+                                child: child,
+                              ),
+                            );
+                          },
+                          child: SizedBox(
+                            key: ValueKey<int>(_stageIndex),
+                            width: double.infinity,
+                            child: Text(
+                              _stageIndex == _stages.length - 1
+                                  ? '✓  ${_stages[_stageIndex]}'
+                                  : '●  ${_stages[_stageIndex]}',
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: _stageIndex == _stages.length - 1
+                                    ? AppColors.electricBlue
+                                    : AppColors.textSecondary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Precision 4px Progress Track with Leading Edge Dot
+                        Container(
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: AppColors.border,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: FractionallySizedBox(
+                              widthFactor: _progressAnimation.value.clamp(0.04, 1.0),
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: AppColors.electricBlue,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                                child: Align(
+                                  alignment: Alignment.centerRight,
+                                  child: Container(
+                                    width: 5,
+                                    height: 4,
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: 0.85),
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Dual status: Hubs & Percentage
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Flexible(
+                              child: Text(
+                                'Бишкек • WB / Дордой',
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: AppColors.textMuted,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${(_progressAnimation.value * 100).toInt()}%',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 11,
+                                fontFamily: 'monospace',
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 24),
-
-                        // Title: JolCargo
-                        FadeTransition(
-                          opacity: _textFadeAnimation,
-                          child: Column(
-                            children: [
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Text(
-                                    'Jol',
-                                    style: TextStyle(
-                                      fontSize: 34,
-                                      fontWeight: FontWeight.w900,
-                                      color: AppColors.electricBlue,
-                                      letterSpacing: -0.5,
-                                    ),
-                                  ),
-                                  const Text(
-                                    'Cargo',
-                                    style: TextStyle(
-                                      fontSize: 34,
-                                      fontWeight: FontWeight.w900,
-                                      color: Colors.white,
-                                      letterSpacing: -0.5,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [AppColors.electricBlue, AppColors.emerald],
-                                      ),
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: const Text(
-                                      'KUBIK',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 10,
-                                        fontWeight: FontWeight.w900,
-                                        letterSpacing: 1.0,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 8),
-                              const Text(
-                                'Умная швейная логистика Бишкека',
-                                style: TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.2,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Сборные рейсы • Дордой • Wildberries • Мадина',
-                                style: TextStyle(
-                                  color: Colors.white.withValues(alpha: 0.45),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
                       ],
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
-
-          // 4. Bottom Kinetic Progress Bar & Status Text
-          Positioned(
-            left: 28,
-            right: 28,
-            bottom: 40,
-            child: AnimatedBuilder(
-              animation: _mainController,
-              builder: (context, _) {
-                return FadeTransition(
-                  opacity: _textFadeAnimation,
-                  child: Column(
-                    children: [
-                      // Stage label
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 250),
-                        child: Text(
-                          _stages[_stageIndex],
-                          key: ValueKey<int>(_stageIndex),
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.75),
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Progress Bar
-                      Container(
-                        height: 6,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(3),
-                        ),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: FractionallySizedBox(
-                            widthFactor: _progressAnimation.value.clamp(0.05, 1.0),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    AppColors.electricBlue,
-                                    AppColors.emerald,
-                                    Colors.white,
-                                  ],
-                                ),
-                                borderRadius: BorderRadius.circular(3),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppColors.electricBlue.withValues(alpha: 0.8),
-                                    blurRadius: 8,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-
-                      // Version & Bishkek badge
-                      Text(
-                        'v1.0.0 • Бишкек 2026',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.3),
-                          fontSize: 11,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
-
-class _SplashBackgroundPainter extends CustomPainter {
-  final double pulse;
-
-  _SplashBackgroundPainter({required this.pulse});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height * 0.42);
-
-    // Deep radial ambient glow
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          AppColors.electricBlue.withValues(alpha: 0.18 + (pulse * 0.06)),
-          const Color(0xFF080C14).withValues(alpha: 0.0),
-        ],
-        stops: const [0.0, 1.0],
-      ).createShader(Rect.fromCircle(center: center, radius: size.width * 0.7));
-
-    canvas.drawCircle(center, size.width * 0.7, glowPaint);
-
-    // Dynamic grid lines with subtle opacity
-    final linePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.03 + (pulse * 0.015))
-      ..strokeWidth = 1.0;
-
-    const step = 44.0;
-    for (double x = 0; x < size.width; x += step) {
-      canvas.drawLine(Offset(x, 0), Offset(x, size.height), linePaint);
-    }
-    for (double y = 0; y < size.height; y += step) {
-      canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
-    }
-
-    // Glowing micro dots at intersections
-    final dotPaint = Paint()..color = AppColors.electricBlue.withValues(alpha: 0.2 + (pulse * 0.2));
-    final random = math.Random(42);
-    for (int i = 0; i < 24; i++) {
-      final x = (random.nextDouble() * size.width);
-      final y = (random.nextDouble() * size.height);
-      final radius = 1.2 + (random.nextDouble() * 1.5);
-      canvas.drawCircle(Offset(x, y), radius, dotPaint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _SplashBackgroundPainter oldDelegate) =>
-      oldDelegate.pulse != pulse;
 }

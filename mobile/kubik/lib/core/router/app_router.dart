@@ -13,6 +13,7 @@ import '../../features/auth/presentation/screens/welcome_screen.dart';
 import '../../features/auth/presentation/screens/workshop_auth_screen.dart';
 import '../../features/auth/presentation/screens/driver_auth_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
+import '../../features/splash/presentation/screens/truck_animation_screen.dart';
 
 final GlobalKey<NavigatorState> _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -115,6 +116,11 @@ class AppRouter {
         parentNavigatorKey: _rootNavigatorKey,
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        parentNavigatorKey: _rootNavigatorKey,
+        path: '/truck-animation',
+        builder: (context, state) => const TruckAnimationScreen(),
       ),
     ],
   );

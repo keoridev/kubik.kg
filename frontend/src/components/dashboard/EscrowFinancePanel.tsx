@@ -55,12 +55,12 @@ export const EscrowFinancePanel: React.FC<EscrowFinancePanelProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-6 space-y-5">
+    <div className="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 sm:p-6 space-y-5">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
         <div>
           <h2 className="font-bold text-slate-900 text-lg flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-blue-600" />
+            <ShieldCheck className="w-5 h-5 text-blue-600 shrink-0" />
             <span>Касса & Безопасная сделка (Escrow MBank B2B / ELQR)</span>
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
@@ -69,13 +69,13 @@ export const EscrowFinancePanel: React.FC<EscrowFinancePanelProps> = ({
         </div>
 
         {/* Quick summary badges */}
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
           <div className="px-3 py-1.5 bg-amber-50 rounded-xl border border-amber-200 text-amber-900 font-semibold flex items-center gap-1.5">
-            <Lock className="w-3.5 h-3.5 text-amber-600" />
+            <Lock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
             <span>В холде: {totalHeld.toLocaleString('ru-RU')} сом</span>
           </div>
           <div className="px-3 py-1.5 bg-emerald-50 rounded-xl border border-emerald-200 text-emerald-900 font-semibold flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
             <span>Выплачено: {totalReleased.toLocaleString('ru-RU')} сом</span>
           </div>
         </div>
@@ -96,7 +96,7 @@ export const EscrowFinancePanel: React.FC<EscrowFinancePanelProps> = ({
         </div>
 
         {/* Filter Buttons */}
-        <div className="flex items-center gap-1.5 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-1.5 w-full sm:w-auto">
           <button
             onClick={() => setFilterStatus('all')}
             className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${

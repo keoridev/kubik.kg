@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"time"
 	"errors"
 	"fmt"
 	"math"

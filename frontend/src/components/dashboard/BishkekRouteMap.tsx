@@ -91,25 +91,25 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
   return (
     <div className="space-y-4">
       {/* Light Clean Controls Bar */}
-      <div className="flex items-center justify-between bg-white border border-slate-200 p-3.5 rounded-2xl shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white border border-slate-200 p-3.5 rounded-2xl shadow-xs">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold shrink-0">
             <Truck className="w-4 h-4" />
           </div>
-          <div>
-            <div className="text-xs font-bold text-slate-800 flex items-center gap-2">
+          <div className="min-w-0">
+            <div className="text-xs font-bold text-slate-800 flex items-center gap-2 flex-wrap">
               <span>Карта маршрута (Бишкек)</span>
               <span className="text-[11px] font-mono font-medium text-slate-400">
                 {trip.truckPlate}
               </span>
             </div>
-            <div className="text-[11px] text-slate-500">
+            <div className="text-[11px] text-slate-500 truncate" title={trip.corridorName}>
               {trip.corridorName}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
           <button
             onClick={() => setIsPlaying((p) => !p)}
             className={`px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-all ${
@@ -120,11 +120,13 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
           >
             {isPlaying ? (
               <>
-                <Pause className="w-3.5 h-3.5" /> Пауза
+                <Pause className="w-3.5 h-3.5" /> <span>Пауза</span>
               </>
             ) : (
               <>
-                <Play className="w-3.5 h-3.5 fill-current" /> Смоделировать движение
+                <Play className="w-3.5 h-3.5 fill-current" />
+                <span className="hidden sm:inline">Смоделировать движение</span>
+                <span className="sm:hidden">Движение</span>
               </>
             )}
           </button>
@@ -301,21 +303,21 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
         </svg>
 
         {/* Minimal Bottom Legend */}
-        <div className="absolute bottom-3 left-3 bg-white/95 px-3 py-1.5 rounded-xl border border-slate-200 text-[11px] text-slate-600 flex items-center gap-3">
+        <div className="absolute bottom-3 left-3 bg-white/95 px-3 py-1.5 rounded-xl border border-slate-200 text-[11px] text-slate-600 flex flex-wrap items-center gap-2 sm:gap-3 max-w-[calc(100%-24px)] backdrop-blur-xs">
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
             <span>Загружен</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
             <span>На точке</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
             <span>В очереди</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-full bg-slate-900"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-900 shrink-0"></span>
             <span>СЦ WB</span>
           </div>
         </div>
@@ -328,9 +330,22 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
             <Navigation className="w-3.5 h-3.5 text-blue-600" />
             <span>Точки сбора груза (LIFO)</span>
           </h4>
+          <span className="text-[11px] text-slate-400 font-medium">
+            {trip.waypoints.length} точки сбора
+          </span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className={`grid ${
+          trip.waypoints.length === 1
+            ? 'grid-cols-1'
+            : trip.waypoints.length === 2
+            ? 'grid-cols-1 sm:grid-cols-2'
+            : trip.waypoints.length === 3
+            ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
+            : trip.waypoints.length === 4
+            ? 'grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4'
+            : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
+        } gap-3`}>
           {trip.waypoints.map((stop, idx) => {
             const isLoaded = stop.status === 'loaded';
             const lifoLocation = 
@@ -344,50 +359,52 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
               <div
                 key={stop.order}
                 onClick={() => setActiveStopIndex(idx)}
-                className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
                   activeStopIndex === idx
-                    ? 'bg-blue-50/50 border-blue-500 shadow-xs'
+                    ? 'bg-blue-50/50 border-blue-500 shadow-xs ring-1 ring-blue-500/20'
                     : 'bg-white border-slate-200 hover:border-slate-300'
                 }`}
               >
-                <div className="flex items-center justify-between mb-1.5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center border border-slate-200">
-                      {stop.order}
-                    </span>
-                    <span className="font-bold text-xs text-slate-900 truncate">
-                      {stop.workshopName}
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1.5">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="w-5 h-5 rounded-full bg-slate-100 text-slate-700 font-bold text-[10px] flex items-center justify-center border border-slate-200 shrink-0">
+                        {stop.order}
+                      </span>
+                      <span className="font-bold text-xs text-slate-900 truncate" title={stop.workshopName}>
+                        {stop.workshopName}
+                      </span>
+                    </div>
+                    <span className="text-[10px] text-slate-500 font-medium shrink-0 bg-slate-100/80 px-2 py-0.5 rounded-md">
+                      {lifoLocation}
                     </span>
                   </div>
-                  <span className="text-[10px] text-slate-500 font-medium">
-                    {lifoLocation}
-                  </span>
+
+                  <div className="text-[11px] text-slate-500 line-clamp-1 mb-2.5" title={stop.address}>
+                    {stop.address}
+                  </div>
                 </div>
 
-                <div className="text-[11px] text-slate-500 line-clamp-1 mb-2">
-                  {stop.address}
-                </div>
-
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-[11px]">
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] min-h-[30px]">
                   {isLoaded ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600">
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 shrink-0">
                       <CheckCircle2 className="w-3 h-3" />
                       Загружен
                     </span>
                   ) : (
-                    <span className="text-[10px] text-slate-400">
+                    <span className="text-[10px] text-slate-400 shrink-0">
                       Ожидает погрузки
                     </span>
                   )}
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {stop.checkInPhotoUrl && onPreviewPhoto && (
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           onPreviewPhoto(stop.checkInPhotoUrl!);
                         }}
-                        className="p-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] transition-colors"
+                        className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] transition-colors flex items-center justify-center"
                         title="Фотоконтроль мешков"
                       >
                         <ImageIcon className="w-3 h-3" />
@@ -400,9 +417,9 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
                           e.stopPropagation();
                           onPreviewWbPass(stop);
                         }}
-                        className="px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] transition-colors flex items-center gap-0.5"
+                        className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] transition-colors flex items-center gap-1"
                       >
-                        <FileText className="w-3 h-3 text-blue-600" />
+                        <FileText className="w-3 h-3 text-blue-600 shrink-0" />
                         Талон WB
                       </button>
                     )}

@@ -49,8 +49,8 @@ func ServeTripWS(hub *Hub, w http.ResponseWriter, r *http.Request, tripID string
 
 	hub.register <- sub
 
-	go client.writePump()
-	go client.readPump()
+	go client.WritePump()
+	go client.ReadPump(tripID)
 
 	slog.Info("ws client connected to trip room", "trip_id", tripID)
 }

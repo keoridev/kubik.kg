@@ -375,6 +375,73 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                // Truck Animation showcase card
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color: AppColors.electricBlueLight,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: const Icon(Icons.local_shipping_rounded, color: AppColors.electricBlue, size: 24),
+                      ),
+                      const SizedBox(width: 14),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Анимация рейса Jolgo',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.textPrimary,
+                              ),
+                            ),
+                            SizedBox(height: 2),
+                            Text(
+                              'Грузовик Porter II • Маршрут и слоты',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      FilledButton.tonal(
+                        onPressed: () => context.push('/truck-animation'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.electricBlueLight,
+                          foregroundColor: AppColors.electricBlue,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
+                        child: const Text(
+                          'Открыть',
+                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 // About JolCargo Kubik card with replay splash button
                 Container(
                   padding: const EdgeInsets.all(16),
@@ -385,7 +452,7 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   child: Row(
                     children: [
-                      const JolCargoLogo(size: 42),
+                      const JolCargoLogo(size: 38),
                       const SizedBox(width: 12),
                       const Expanded(
                         child: Column(
@@ -412,8 +479,8 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       TextButton.icon(
                         onPressed: () => context.push('/splash'),
-                        icon: const Icon(Icons.play_circle_fill_rounded, size: 16, color: AppColors.electricBlue),
-                        label: const Text('Интро', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        icon: const Icon(Icons.play_circle_fill_rounded, size: 16, color: AppColors.textSecondary),
+                        label: const Text('Сплэш', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
                       ),
                     ],
                   ),

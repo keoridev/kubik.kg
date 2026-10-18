@@ -4,7 +4,8 @@ import {
   LayoutGrid, 
   CreditCard, 
   Users,
-  Building2
+  Building2,
+  X
 } from 'lucide-react';
 
 export type SidebarTab = 
@@ -17,11 +18,13 @@ export type SidebarTab =
 interface SidebarProps {
   activeTab: SidebarTab;
   onSelectTab: (tab: SidebarTab) => void;
+  onClose?: () => void;
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
   activeTab,
   onSelectTab,
+  onClose,
 }) => {
   const menuItems = [
     {
@@ -54,8 +57,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <aside className="w-64 bg-white border-r border-slate-200/80 flex flex-col justify-between shrink-0 min-h-[calc(100vh-65px)] p-4">
       <div>
-        <div className="px-3 mb-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Навигация
+        <div className="flex items-center justify-between px-3 mb-3">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            Навигация
+          </span>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="lg:hidden p-1.5 -mr-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
+              aria-label="Закрыть меню"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
         </div>
         <nav className="space-y-1">
           {menuItems.map((item) => {

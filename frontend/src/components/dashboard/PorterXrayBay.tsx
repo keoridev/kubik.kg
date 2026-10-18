@@ -86,7 +86,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
       {/* Light Top-Down Porter Bay Container */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Visual Schematic (7 cols) */}
-        <div className="lg:col-span-7 bg-[#F8FAFC] rounded-2xl border border-slate-200 p-5">
+        <div className="lg:col-span-7 bg-[#F8FAFC] rounded-2xl border border-slate-200 p-3.5 sm:p-5">
           {/* Cabin Header */}
           <div className="max-w-md mx-auto mb-3 bg-white rounded-xl p-3 border border-slate-200 text-center shadow-xs">
             <div className="text-xs font-bold text-slate-800">
@@ -98,7 +98,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
           </div>
 
           {/* 6 Compartments Grid */}
-          <div className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+          <div className="max-w-md mx-auto bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-xs space-y-3">
             {/* Row A */}
             <div className="space-y-1">
               <div className="flex items-center justify-between text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-1">

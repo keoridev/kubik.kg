@@ -21,13 +21,17 @@ class JolCargoLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * 0.24),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(size * 0.22),
+        border: Border.all(
+          color: isDark ? Colors.white.withValues(alpha: 0.15) : AppColors.border,
+          width: 1.0,
+        ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.electricBlue.withValues(alpha: 0.35),
-            blurRadius: size * 0.25,
-            spreadRadius: size * 0.04,
-            offset: Offset(0, size * 0.08),
+            color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
+            blurRadius: size * 0.18,
+            offset: Offset(0, size * 0.05),
           ),
         ],
       ),
@@ -56,10 +60,10 @@ class JolCargoLogo extends StatelessWidget {
             Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
+                const Text(
                   'Jol',
                   style: TextStyle(
-                    fontSize: size * 0.42,
+                    fontSize: 20,
                     fontWeight: FontWeight.w900,
                     color: AppColors.electricBlue,
                     letterSpacing: -0.5,
@@ -68,7 +72,7 @@ class JolCargoLogo extends StatelessWidget {
                 Text(
                   'Cargo',
                   style: TextStyle(
-                    fontSize: size * 0.42,
+                    fontSize: 20,
                     fontWeight: FontWeight.w900,
                     color: isDark ? Colors.white : AppColors.textPrimary,
                     letterSpacing: -0.5,
@@ -82,18 +86,20 @@ class JolCargoLogo extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppColors.electricBlue, AppColors.emerald],
-                    ),
+                    color: isDark ? Colors.white12 : const Color(0xFFF1F5F9),
                     borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: isDark ? Colors.white24 : AppColors.border,
+                      width: 0.8,
+                    ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'KUBIK.KG',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: isDark ? Colors.white70 : AppColors.textSecondary,
                       fontSize: 8.5,
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: 0.8,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.6,
                     ),
                   ),
                 ),
@@ -116,44 +122,51 @@ class JolCargoLogo extends StatelessWidget {
 
   Widget _buildVectorFallback() {
     return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            Color(0xFF0F172A),
-            Color(0xFF1E293B),
-          ],
+      color: const Color(0xFF0F172A),
+      child: Center(
+        child: CustomPaint(
+          size: Size(size * 0.7, size * 0.7),
+          painter: _CleanCubePainter(),
         ),
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          CustomPaint(
-            size: Size(size, size),
-            painter: _VectorCubePainter(),
-          ),
-          Icon(
-            Icons.view_in_ar_rounded,
-            size: size * 0.55,
-            color: Colors.white,
-          ),
-        ],
       ),
     );
   }
 }
 
-class _VectorCubePainter extends CustomPainter {
+class _CleanCubePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width * 0.4;
+    final w = size.width;
+    final h = size.height;
+    final cx = w / 2;
+    final cy = h / 2;
 
-    final glowPaint = Paint()
-      ..color = AppColors.electricBlue.withValues(alpha: 0.4)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
-    canvas.drawCircle(center, radius * 0.8, glowPaint);
+    // Clean isometric cube top face
+    final topPath = Path()
+      ..moveTo(cx, cy - h * 0.42)
+      ..lineTo(cx + w * 0.42, cy - h * 0.18)
+      ..lineTo(cx, cy + h * 0.06)
+      ..lineTo(cx - w * 0.42, cy - h * 0.18)
+      ..close();
+    canvas.drawPath(topPath, Paint()..color = const Color(0xFF38BDF8));
+
+    // Left face
+    final leftPath = Path()
+      ..moveTo(cx - w * 0.42, cy - h * 0.18)
+      ..lineTo(cx, cy + h * 0.06)
+      ..lineTo(cx, cy + h * 0.45)
+      ..lineTo(cx - w * 0.42, cy + h * 0.22)
+      ..close();
+    canvas.drawPath(leftPath, Paint()..color = const Color(0xFF1E3A8A));
+
+    // Right face
+    final rightPath = Path()
+      ..moveTo(cx, cy + h * 0.06)
+      ..lineTo(cx + w * 0.42, cy - h * 0.18)
+      ..lineTo(cx + w * 0.42, cy + h * 0.22)
+      ..lineTo(cx, cy + h * 0.45)
+      ..close();
+    canvas.drawPath(rightPath, Paint()..color = const Color(0xFF0D9488));
   }
 
   @override

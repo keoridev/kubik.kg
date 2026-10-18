@@ -93,7 +93,7 @@ export const WorkshopsView: React.FC = () => {
           </p>
         </div>
 
-        <button className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-md transition-all">
+        <button className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs rounded-xl shadow-xs transition-all self-start sm:self-auto shrink-0">
           + Добавить новый цех
         </button>
       </div>
