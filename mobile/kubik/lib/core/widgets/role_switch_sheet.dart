@@ -20,13 +20,14 @@ class RoleSwitchSheet {
 
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: AppColors.surfaceOf(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
       builder: (ctx) {
         return SafeArea(
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -180,7 +181,7 @@ class RoleSwitchSheet {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '🚛 Водитель',
+                                'Водитель',
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: isDriver ? FontWeight.w800 : FontWeight.w600,

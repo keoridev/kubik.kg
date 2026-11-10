@@ -100,7 +100,7 @@ class CargoBayScreen extends StatelessWidget {
               ),
             ),
             body: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 140),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -399,8 +399,8 @@ class CargoBayScreen extends StatelessWidget {
             ),
 
             // 5. Bottom Large Pricing & MBank / QR Payment Panel
-            bottomSheet: Container(
-              padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+            bottomNavigationBar: Container(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
               decoration: BoxDecoration(
                 color: AppColors.surfaceOf(context),
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
@@ -408,12 +408,13 @@ class CargoBayScreen extends StatelessWidget {
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: AppColors.isDark(context) ? 0.3 : 0.08),
-                    blurRadius: 20,
+                    blurRadius: 16,
                     offset: const Offset(0, -4),
                   ),
                 ],
               ),
               child: SafeArea(
+                top: false,
                 child: Row(
                   children: [
                     // Strikethrough Whole Porter & Final Price
@@ -426,12 +427,13 @@ class CargoBayScreen extends StatelessWidget {
                           Text(
                             'Весь Портер: 1 300 сом',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11,
                               color: AppColors.textMutedOf(context),
                               decoration: TextDecoration.lineThrough,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
+                          const SizedBox(height: 1),
                           FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
@@ -441,7 +443,7 @@ class CargoBayScreen extends StatelessWidget {
                                   '${state.totalCalculatedPriceSom} сом',
                                   style: TextStyle(
                                     color: AppColors.textPrimaryOf(context),
-                                    fontSize: 24,
+                                    fontSize: 22,
                                     fontWeight: FontWeight.w900,
                                     letterSpacing: -0.5,
                                   ),

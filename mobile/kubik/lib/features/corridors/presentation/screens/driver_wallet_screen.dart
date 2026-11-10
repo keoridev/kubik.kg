@@ -367,37 +367,41 @@ class _DriverWalletScreenState extends State<DriverWalletScreen> {
       appBar: AppBar(
         backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
         elevation: 0,
-        titleSpacing: 16,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const JolCargoLogo(size: 28),
-            const SizedBox(width: 8),
-            Text(
-              'JolCargo',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-                color: AppColors.textPrimaryOf(context),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: AppColors.emeraldLightOf(context),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                'Баланс',
+        titleSpacing: 12,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const JolCargoLogo(size: 26),
+              const SizedBox(width: 6),
+              Text(
+                'JolCargo',
                 style: TextStyle(
-                  color: AppColors.emeraldDarkOf(context),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.textPrimaryOf(context),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: AppColors.emeraldLightOf(context),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Баланс',
+                  style: TextStyle(
+                    color: AppColors.emeraldDarkOf(context),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           // Theme switch
@@ -409,7 +413,10 @@ class _DriverWalletScreenState extends State<DriverWalletScreen> {
               size: 20,
             ),
             tooltip: 'Сменить тему',
+            padding: const EdgeInsets.all(8),
+            constraints: const BoxConstraints(),
           ),
+          const SizedBox(width: 4),
           // Role switch button
           Material(
             color: Colors.transparent,
@@ -417,8 +424,8 @@ class _DriverWalletScreenState extends State<DriverWalletScreen> {
               onTap: () => RoleSwitchSheet.show(context),
               borderRadius: BorderRadius.circular(14),
               child: Container(
-                margin: const EdgeInsets.only(right: 14),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                margin: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
                   color: AppColors.emeraldLightOf(context),
                   borderRadius: BorderRadius.circular(14),
@@ -427,18 +434,18 @@ class _DriverWalletScreenState extends State<DriverWalletScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.local_shipping_rounded, color: AppColors.emeraldOf(context), size: 16),
-                    const SizedBox(width: 5),
+                    Icon(Icons.local_shipping_rounded, color: AppColors.emeraldOf(context), size: 15),
+                    const SizedBox(width: 4),
                     Text(
                       'Водитель',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w800,
                         color: AppColors.emeraldDarkOf(context),
                       ),
                     ),
-                    const SizedBox(width: 3),
-                    Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.emeraldDarkOf(context), size: 15),
+                    const SizedBox(width: 2),
+                    Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.emeraldDarkOf(context), size: 14),
                   ],
                 ),
               ),

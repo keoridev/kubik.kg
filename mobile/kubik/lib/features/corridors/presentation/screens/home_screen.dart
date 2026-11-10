@@ -246,10 +246,12 @@ class HomeScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
 
-                  // Horizontal pills for districts
+                  // Horizontal pills for districts (adaptive width with shrinkWrap behavior)
                   SingleChildScrollView(
                     scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
                     child: Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: districts.map((district) {
                         final isSelected = state.selectedPickupDistrict == district ||
                             (district.contains('ТЭЦ') && state.selectedPickupDistrict.contains('ТЭЦ'));
@@ -271,6 +273,9 @@ class HomeScreen extends StatelessWidget {
                               ),
                               child: Text(
                                 district,
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.visible,
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
@@ -308,7 +313,7 @@ class HomeScreen extends StatelessWidget {
               physics: const NeverScrollableScrollPhysics(),
               crossAxisSpacing: 10,
               mainAxisSpacing: 10,
-              childAspectRatio: 1.05,
+              childAspectRatio: 0.88,
               children: [
                 _buildDestinationCard(
                   context,
@@ -652,8 +657,9 @@ class HomeScreen extends StatelessWidget {
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: AppColors.textPrimaryOf(context),
+                      height: 1.25,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -668,8 +674,9 @@ class HomeScreen extends StatelessWidget {
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
                       color: AppColors.primaryDarkOf(context),
+                      height: 1.25,
                     ),
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),

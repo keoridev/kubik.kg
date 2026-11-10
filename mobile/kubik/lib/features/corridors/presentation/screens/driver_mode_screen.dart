@@ -443,7 +443,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  '1 830 сом',
+                                  '1 500 сом',
                                   style: TextStyle(
                                     fontSize: 28,
                                     fontWeight: FontWeight.w900,
@@ -566,13 +566,14 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                         ? (isDark ? const Color(0xFF334155) : AppColors.textPrimary)
                         : AppColors.emeraldOf(context),
                     foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    minimumSize: const Size(120, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    minimumSize: const Size(124, 54),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    elevation: 0,
                   ),
                   child: Text(
                     _isTimerRunning ? 'Пауза' : 'Я у ворот',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                   ),
                 ),
                 if (_isTimerRunning || _remainingSeconds != 600) ...[
@@ -624,37 +625,41 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
       appBar: AppBar(
         backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
         elevation: 0,
-        titleSpacing: 16,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const JolCargoLogo(size: 28),
-            const SizedBox(width: 8),
-            Text(
-              'JolCargo',
-              style: TextStyle(
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-                color: AppColors.textPrimaryOf(context),
-              ),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF064E3B) : AppColors.emeraldLight,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Text(
-                'Маршрут',
+        titleSpacing: 12,
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const JolCargoLogo(size: 26),
+              const SizedBox(width: 6),
+              Text(
+                'JolCargo',
                 style: TextStyle(
-                  color: AppColors.emeraldDark,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.textPrimaryOf(context),
                 ),
               ),
-            ),
-          ],
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2.5),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF064E3B) : AppColors.emeraldLight,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Text(
+                  'Маршрут',
+                  style: TextStyle(
+                    color: AppColors.emeraldDark,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           IconButton(
@@ -665,15 +670,18 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
               size: 20,
             ),
             tooltip: 'Сменить тему',
+            padding: const EdgeInsets.all(8),
+            constraints: const BoxConstraints(),
           ),
+          const SizedBox(width: 4),
           Material(
             color: Colors.transparent,
             child: InkWell(
               onTap: () => RoleSwitchSheet.show(context),
               borderRadius: BorderRadius.circular(14),
               child: Container(
-                margin: const EdgeInsets.only(right: 14),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                margin: const EdgeInsets.only(right: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : AppColors.emeraldLight,
                   borderRadius: BorderRadius.circular(14),
@@ -682,18 +690,18 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                 child: const Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.local_shipping_rounded, color: AppColors.emerald, size: 16),
-                    SizedBox(width: 5),
+                    Icon(Icons.local_shipping_rounded, color: AppColors.emerald, size: 15),
+                    SizedBox(width: 4),
                     Text(
                       'Водитель',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 11,
                         fontWeight: FontWeight.w800,
                         color: AppColors.emeraldDark,
                       ),
                     ),
-                    SizedBox(width: 3),
-                    Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.emeraldDark, size: 15),
+                    SizedBox(width: 2),
+                    Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.emeraldDark, size: 14),
                   ],
                 ),
               ),
@@ -748,12 +756,8 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
         color: isDark ? AppColors.surfaceDark : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
-          color: item.isDone
-              ? AppColors.emerald
-              : item.isCurrent
-                  ? AppColors.electricBlue
-                  : AppColors.borderOf(context),
-          width: item.isCurrent || item.isDone ? 1.8 : 1.0,
+          color: item.isCurrent ? AppColors.primaryOf(context) : AppColors.borderOf(context),
+          width: 1.0,
         ),
         boxShadow: [
           BoxShadow(
@@ -793,14 +797,23 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                   children: [
                     Text(
                       item.workshopName,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.textPrimary),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimaryOf(context),
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       '${item.district} • ${item.address}',
-                      style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
-                      maxLines: 1,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.textSecondaryOf(context),
+                        height: 1.25,
+                      ),
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -846,26 +859,15 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
           ),
           const SizedBox(height: 12),
 
-          // Prominent & Clear Loading Instruction (Requested by user)
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: item.isDone
-                  ? AppColors.emeraldLightOf(context)
-                  : AppColors.primaryLightOf(context),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: item.isDone
-                    ? AppColors.emeraldOf(context).withValues(alpha: 0.3)
-                    : AppColors.primaryOf(context).withValues(alpha: 0.3),
-              ),
-            ),
+          // Clean Cargo Loading Instruction (Icon + plain text, no colored block)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 2),
             child: Row(
               children: [
                 Icon(
-                  Icons.inventory_2_rounded,
+                  Icons.inventory_2_outlined,
                   size: 20,
-                  color: item.isDone ? AppColors.emeraldDarkOf(context) : AppColors.primaryOf(context),
+                  color: item.isDone ? AppColors.emeraldOf(context) : AppColors.primaryOf(context),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -876,7 +878,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                           text: '${item.pickupAction} • ',
                           style: TextStyle(
                             fontSize: 14,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w700,
                             color: AppColors.textPrimaryOf(context),
                           ),
                         ),
@@ -972,7 +974,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
             ),
           ],
 
-          // Photo proof mini-card for completed pickups ("Цех Айпери" etc.)
+          // Photo in cargo bay • AI Verified (Compact clickable row without heavy background)
           if (item.isDone) ...[
             const SizedBox(height: 8),
             InkWell(
@@ -983,46 +985,57 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                 bagsInfo: item.pickupAction,
               ),
               borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.emeraldLightOf(context),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.emeraldOf(context).withValues(alpha: 0.3)),
-                ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
                 child: Row(
                   children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: AppColors.emeraldOf(context),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 18),
+                    Icon(
+                      Icons.photo_camera_outlined,
+                      size: 20,
+                      color: AppColors.emeraldOf(context),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Text(
+                        'Фото в кузове • Проверено AI',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.textPrimaryOf(context),
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.emeraldLightOf(context),
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: AppColors.emeraldOf(context).withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          Icon(Icons.auto_awesome, size: 12, color: AppColors.emeraldDarkOf(context)),
+                          const SizedBox(width: 4),
                           Text(
-                            'Фото в кузове (2 баула) • Проверено AI',
+                            'AI Verified',
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: 11,
                               fontWeight: FontWeight.w800,
                               color: AppColors.emeraldDarkOf(context),
                             ),
                           ),
-                          Text(
-                            'Нажмите, чтобы просмотреть фотоотчет заезда',
-                            style: TextStyle(fontSize: 10, color: AppColors.textSecondaryOf(context)),
-                          ),
                         ],
                       ),
                     ),
-                    Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppColors.emeraldDarkOf(context)),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 20,
+                      color: AppColors.textSecondaryOf(context),
+                    ),
                   ],
                 ),
               ),
@@ -1030,64 +1043,74 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
           ],
           const SizedBox(height: 14),
 
-          // 3 Working Action Buttons: Compact Square Phone (48x48), 2GIS, Camera / Accept
+          // 3 Large Driver-Friendly Action Buttons (Height 54dp, High Contrast): Phone, 2GIS, Camera / Accept
           Row(
             children: [
-              // Compact Square Phone Button (48x48) with Icons.phone_in_talk
+              // Large Phone Button (54x54dp)
               Container(
-                width: 48,
-                height: 48,
+                width: 54,
+                height: 54,
                 decoration: BoxDecoration(
                   color: AppColors.emeraldLightOf(context),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: AppColors.emeraldOf(context), width: 1.5),
                 ),
                 child: IconButton(
                   onPressed: () => _makePhoneCall(item.phone),
-                  icon: Icon(Icons.phone_in_talk, color: AppColors.emeraldDarkOf(context), size: 22),
+                  icon: Icon(Icons.phone_in_talk, color: AppColors.emeraldDarkOf(context), size: 24),
                   tooltip: 'Позвонить в цех',
                   padding: EdgeInsets.zero,
                 ),
               ),
               const SizedBox(width: 8),
 
-              // 2GIS Button (Expanded)
+              // 2GIS Button (Height 54dp, High-Contrast)
               Expanded(
                 flex: 2,
                 child: OutlinedButton.icon(
                   onPressed: () => _openNavigation(item.address),
-                  icon: Icon(Icons.near_me_rounded, size: 18, color: AppColors.primaryOf(context)),
-                  label: const Text('2GIS', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                  icon: Icon(Icons.near_me_rounded, size: 20, color: AppColors.primaryOf(context)),
+                  label: const Text('2GIS', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: AppColors.textPrimaryOf(context),
-                    side: BorderSide(color: AppColors.borderOf(context), width: 1.2),
-                    minimumSize: const Size.fromHeight(48),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    backgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFF8FAFC),
+                    side: BorderSide(
+                      color: isDark ? const Color(0xFF3B82F6) : AppColors.primaryOf(context),
+                      width: 1.5,
+                    ),
+                    minimumSize: const Size.fromHeight(54),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
 
-              // Camera / Confirm Button (Expanded)
+              // Camera / Confirm Button (Height 54dp, High-Contrast)
               Expanded(
                 flex: 3,
                 child: ElevatedButton.icon(
                   onPressed: item.isDone ? null : () => _openCameraAndAccept(item),
-                  icon: const Icon(Icons.camera_alt_rounded, size: 18),
+                  icon: Icon(
+                    item.isDone ? Icons.check_circle_rounded : Icons.camera_alt_rounded,
+                    size: 20,
+                  ),
                   label: Text(
                     item.isDone ? 'Принято' : 'Камера и фото',
-                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: item.isDone
-                        ? AppColors.surfaceRaisedOf(context)
+                        ? (isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0))
                         : AppColors.primaryOf(context),
-                    foregroundColor: isDark ? const Color(0xFF0F1115) : Colors.white,
-                    disabledForegroundColor: AppColors.textSecondaryOf(context),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    foregroundColor: item.isDone
+                        ? AppColors.textSecondaryOf(context)
+                        : (isDark ? const Color(0xFF0F1115) : Colors.white),
+                    disabledBackgroundColor: isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0),
+                    disabledForegroundColor: isDark ? Colors.white60 : const Color(0xFF475569),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    minimumSize: const Size.fromHeight(54),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
                   ),
                 ),
