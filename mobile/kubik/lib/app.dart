@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/cubit/theme_cubit.dart';
 import 'core/router/app_router.dart';
 import 'core/network/cubit/api_config_cubit.dart';
 import 'core/network/cubit/api_config_state.dart';
@@ -54,39 +55,40 @@ class _JolCargoAppState extends State<JolCargoApp> {
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
-        RepositoryProvider<CorridorsRepository>.value(value: _corridorsRepository),
-        RepositoryProvider<CargoBayRepository>.value(value: _cargoBayRepository),
+        RepositoryProvider<CorridorsRepository>.value(
+          value: _corridorsRepository,
+        ),
+        RepositoryProvider<CargoBayRepository>.value(
+          value: _cargoBayRepository,
+        ),
       ],
       child: MultiBlocProvider(
         providers: [
+          BlocProvider<ThemeCubit>(create: (_) => ThemeCubit()),
           BlocProvider<ApiConfigCubit>.value(value: _apiConfigCubit),
-          BlocProvider<AuthCubit>(
-            create: (_) => AuthCubit(),
-          ),
+          BlocProvider<AuthCubit>(create: (_) => AuthCubit()),
           BlocProvider<CorridorsCubit>.value(value: _corridorsCubit),
-          BlocProvider<BookingCubit>(
-            create: (_) => BookingCubit(),
-          ),
-          BlocProvider<TrackingCubit>(
-            create: (_) => TrackingCubit(),
-          ),
-          BlocProvider<HistoryCubit>(
-            create: (_) => HistoryCubit(),
-          ),
-          BlocProvider<ProfileCubit>(
-            create: (_) => ProfileCubit(),
-          ),
+          BlocProvider<BookingCubit>(create: (_) => BookingCubit()),
+          BlocProvider<TrackingCubit>(create: (_) => TrackingCubit()),
+          BlocProvider<HistoryCubit>(create: (_) => HistoryCubit()),
+          BlocProvider<ProfileCubit>(create: (_) => ProfileCubit()),
         ],
         child: BlocListener<ApiConfigCubit, ApiConfigState>(
           listenWhen: (previous, current) => previous.mode != current.mode,
           listener: (context, state) {
             _corridorsCubit.loadBatches();
           },
-          child: MaterialApp.router(
-            title: 'JolCargo (CargoPool KG)',
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.lightTheme,
-            routerConfig: AppRouter.router,
+          child: BlocBuilder<ThemeCubit, ThemeMode>(
+            builder: (context, themeMode) {
+              return MaterialApp.router(
+                title: 'JolCargo (CargoPool KG)',
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.lightTheme,
+                darkTheme: AppTheme.darkTheme,
+                themeMode: themeMode,
+                routerConfig: AppRouter.router,
+              );
+            },
           ),
         ),
       ),

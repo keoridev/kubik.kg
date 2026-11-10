@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/theme/cubit/theme_cubit.dart';
+import '../../../../core/widgets/role_switch_sheet.dart';
 import '../../../../core/network/widgets/data_source_sheet.dart';
 import '../../../../core/widgets/jolcargo_logo.dart';
 import 'package:go_router/go_router.dart';
@@ -13,33 +15,57 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = AppColors.isDark(context);
+
     return Scaffold(
-      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: GestureDetector(
           onLongPress: () => DataSourceSheet.show(context),
           behavior: HitTestBehavior.opaque,
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              JolCargoLogo(size: 26),
-              SizedBox(width: 8),
+              const JolCargoLogo(size: 26),
+              const SizedBox(width: 8),
               Text(
                 'JolCargo',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.textPrimaryOf(context),
+                ),
               ),
-              SizedBox(width: 6),
+              const SizedBox(width: 6),
               Text(
                 '• Кабинет',
                 style: TextStyle(
                   fontSize: 14,
-                  color: AppColors.textSecondary,
+                  color: AppColors.textSecondaryOf(context),
                   fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
         ),
+        actions: [
+          IconButton(
+            onPressed: () => context.read<ThemeCubit>().toggleTheme(),
+            icon: Icon(
+              isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+              color: isDark ? Colors.amber : AppColors.textSecondaryOf(context),
+            ),
+            tooltip: 'Переключить тему',
+          ),
+          IconButton(
+            onPressed: () => RoleSwitchSheet.show(context),
+            icon: Icon(
+              Icons.swap_horiz_rounded,
+              color: AppColors.primaryOf(context),
+            ),
+            tooltip: 'Сменить роль',
+          ),
+          const SizedBox(width: 4),
+        ],
       ),
       body: BlocBuilder<ProfileCubit, ProfileState>(
         builder: (context, state) {
@@ -50,16 +76,16 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Workshop Banner Card (Light Kaspi style)
+                // Workshop Banner Card
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: AppColors.borderOf(context)),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
+                        color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.03),
                         blurRadius: 14,
                         offset: const Offset(0, 4),
                       ),
@@ -73,10 +99,10 @@ class ProfileScreen extends StatelessWidget {
                             width: 54,
                             height: 54,
                             decoration: BoxDecoration(
-                              color: AppColors.electricBlueLight,
+                              color: AppColors.primaryLightOf(context),
                               borderRadius: BorderRadius.circular(16),
                             ),
-                            child: const Icon(Icons.business_center, color: AppColors.electricBlue, size: 28),
+                            child: Icon(Icons.business_center, color: AppColors.primaryOf(context), size: 28),
                           ),
                           const SizedBox(width: 16),
                           Expanded(
@@ -85,8 +111,8 @@ class ProfileScreen extends StatelessWidget {
                               children: [
                                 Text(
                                   state.companyName,
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
+                                  style: TextStyle(
+                                    color: AppColors.textPrimaryOf(context),
                                     fontSize: 17,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -96,8 +122,8 @@ class ProfileScreen extends StatelessWidget {
                                 const SizedBox(height: 2),
                                 Text(
                                   state.legalForm,
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
+                                  style: TextStyle(
+                                    color: AppColors.textSecondaryOf(context),
                                     fontSize: 13,
                                   ),
                                   maxLines: 1,
@@ -111,14 +137,14 @@ class ProfileScreen extends StatelessWidget {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: AppColors.background,
+                                        color: AppColors.surfaceRaisedOf(context),
                                         borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: AppColors.border),
+                                        border: Border.all(color: AppColors.borderOf(context)),
                                       ),
                                       child: Text(
                                         'ИНН: ${state.inn}',
-                                        style: const TextStyle(
-                                          color: AppColors.textPrimary,
+                                        style: TextStyle(
+                                          color: AppColors.textPrimaryOf(context),
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -127,13 +153,13 @@ class ProfileScreen extends StatelessWidget {
                                     Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFFF3E8FF),
+                                        color: isDark ? const Color(0x33A855F7) : const Color(0xFFF3E8FF),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                       child: Text(
                                         state.wbSellerId,
-                                        style: const TextStyle(
-                                          color: Color(0xFF9333EA),
+                                        style: TextStyle(
+                                          color: isDark ? const Color(0xFFC084FC) : const Color(0xFF9333EA),
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                         ),
@@ -147,7 +173,7 @@ class ProfileScreen extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 18),
-                      const Divider(color: AppColors.border, height: 1),
+                      Divider(color: AppColors.borderOf(context), height: 1),
                       const SizedBox(height: 16),
 
                       // Metrics
@@ -160,23 +186,23 @@ class ProfileScreen extends StatelessWidget {
                                   fit: BoxFit.scaleDown,
                                   child: Text(
                                     '${state.totalSavedKgs} сом',
-                                    style: const TextStyle(
-                                      color: AppColors.emerald,
+                                    style: TextStyle(
+                                      color: AppColors.emeraldOf(context),
                                       fontSize: 22,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                const Text(
+                                Text(
                                   'Экономия на пулинге',
-                                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
+                                  style: TextStyle(color: AppColors.textSecondaryOf(context), fontSize: 12, fontWeight: FontWeight.w500),
                                   textAlign: TextAlign.center,
                                 ),
                               ],
                             ),
                           ),
-                          Container(width: 1, height: 32, color: AppColors.border),
+                          Container(width: 1, height: 32, color: AppColors.borderOf(context)),
                           Expanded(
                             child: Column(
                               children: [
@@ -184,17 +210,17 @@ class ProfileScreen extends StatelessWidget {
                                   fit: BoxFit.scaleDown,
                                   child: Text(
                                     '${state.totalShipmentsCount} рейсов',
-                                    style: const TextStyle(
-                                      color: AppColors.electricBlueDark,
+                                    style: TextStyle(
+                                      color: AppColors.primaryOf(context),
                                       fontSize: 22,
                                       fontWeight: FontWeight.w900,
                                     ),
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                const Text(
+                                Text(
                                   'Отправлено в хабы',
-                                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
+                                  style: TextStyle(color: AppColors.textSecondaryOf(context), fontSize: 12, fontWeight: FontWeight.w500),
                                   textAlign: TextAlign.center,
                                 ),
                               ],
@@ -211,23 +237,23 @@ class ProfileScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: AppColors.borderOf(context)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Row(
+                      Row(
                         children: [
-                          Icon(Icons.pin_drop, color: AppColors.emerald, size: 20),
-                          SizedBox(width: 8),
+                          Icon(Icons.pin_drop, color: AppColors.emeraldOf(context), size: 20),
+                          const SizedBox(width: 8),
                           Text(
                             'Основной адрес цеха для забора',
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.textPrimary,
+                              color: AppColors.textPrimaryOf(context),
                             ),
                           ),
                         ],
@@ -235,21 +261,21 @@ class ProfileScreen extends StatelessWidget {
                       const SizedBox(height: 10),
                       Text(
                         'Район: ${state.defaultDistrict}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary,
+                          color: AppColors.textPrimaryOf(context),
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         state.savedAddress,
-                        style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 13, color: AppColors.textSecondaryOf(context)),
                       ),
                       const SizedBox(height: 4),
                       Text(
                         'Телефон цеха: ${state.contactPhone}',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textMuted),
+                        style: TextStyle(fontSize: 12, color: AppColors.textMutedOf(context)),
                       ),
                     ],
                   ),
@@ -260,46 +286,104 @@ class ProfileScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: AppColors.borderOf(context)),
                   ),
                   child: Column(
                     children: [
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text(
+                        title: Text(
                           'Звонок водителя за 15 минут',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimaryOf(context)),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Предупреждать цех перед подачей Porter к воротам',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 12, color: AppColors.textSecondaryOf(context)),
                         ),
-                        activeThumbColor: AppColors.emerald,
+                        activeThumbColor: AppColors.emeraldOf(context),
+                        activeTrackColor: AppColors.emeraldLightOf(context),
                         value: state.notifyBeforeArrival,
                         onChanged: cubit.toggleNotify,
                       ),
-                      const Divider(height: 16, color: AppColors.border),
+                      Divider(height: 16, color: AppColors.borderOf(context)),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0052CC).withValues(alpha: 0.12),
+                            color: AppColors.primaryLightOf(context),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Icon(Icons.credit_card, color: Color(0xFF0052CC), size: 20),
+                          child: Icon(Icons.credit_card, color: AppColors.primaryOf(context), size: 20),
                         ),
-                        title: const Text(
+                        title: Text(
                           'Привязанная оплата: MBank B2B',
-                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.textPrimaryOf(context)),
                         ),
-                        subtitle: const Text(
+                        subtitle: Text(
                           'Мгновенная оплата слотов без ввода реквизитов',
-                          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          style: TextStyle(fontSize: 12, color: AppColors.textSecondaryOf(context)),
                         ),
-                        trailing: const Icon(Icons.check_circle, color: AppColors.emerald, size: 20),
+                        trailing: Icon(Icons.check_circle, color: AppColors.emeraldOf(context), size: 20),
+                      ),
+                      Divider(height: 16, color: AppColors.borderOf(context)),
+                      // Dark Mode Switch ListTile
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        value: isDark,
+                        onChanged: (val) => context.read<ThemeCubit>().toggleTheme(),
+                        secondary: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            isDark ? Icons.dark_mode_rounded : Icons.light_mode_rounded,
+                            color: isDark ? Colors.amber : Colors.blueGrey,
+                            size: 20,
+                          ),
+                        ),
+                        title: Text(
+                          'Тёмная тема',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimaryOf(context),
+                          ),
+                        ),
+                        subtitle: Text(
+                          isDark ? 'Включена (Obsidian Slate)' : 'Выключена (Светлая)',
+                          style: TextStyle(fontSize: 12, color: AppColors.textSecondaryOf(context)),
+                        ),
+                      ),
+                      Divider(height: 16, color: AppColors.borderOf(context)),
+                      // Switch Role ListTile
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        onTap: () => RoleSwitchSheet.show(context),
+                        leading: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: AppColors.emeraldLightOf(context),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(Icons.local_shipping_rounded, color: AppColors.emeraldOf(context), size: 20),
+                        ),
+                        title: Text(
+                          'Переключить режим на "🚛 Водитель"',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimaryOf(context),
+                          ),
+                        ),
+                        subtitle: Text('Экран рейса, баланс и заработок', style: TextStyle(fontSize: 12, color: AppColors.textSecondaryOf(context))),
+                        trailing: Icon(Icons.arrow_forward_ios_rounded, size: 14, color: AppColors.textSecondaryOf(context)),
                       ),
                     ],
                   ),
@@ -310,25 +394,25 @@ class ProfileScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: AppColors.borderOf(context)),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Диспетчерская служба JolCargo (Бишкек)',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.textPrimary,
+                          color: AppColors.textPrimaryOf(context),
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
+                      Text(
                         'Ежедневно с 06:00 до 22:00. Оперативное перераспределение слотов и решение вопросов на складах WB/Дордой.',
-                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondaryOf(context)),
                       ),
                       const SizedBox(height: 12),
                       Row(
@@ -340,13 +424,14 @@ class ProfileScreen extends StatelessWidget {
                                   const SnackBar(content: Text('Звонок диспетчеру: +996 700 112 233')),
                                 );
                               },
-                              icon: const Icon(Icons.call, size: 16),
-                              label: const FittedBox(
+                              icon: Icon(Icons.call, size: 16, color: AppColors.emeraldOf(context)),
+                              label: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: Text('+996 700 112 233', style: TextStyle(fontSize: 12)),
+                                child: Text('+996 700 112 233', style: TextStyle(fontSize: 12, color: AppColors.textPrimaryOf(context))),
                               ),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(44),
+                                side: BorderSide(color: AppColors.borderOf(context)),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                             ),
@@ -359,13 +444,14 @@ class ProfileScreen extends StatelessWidget {
                                   const SnackBar(content: Text('Чат в Telegram: @jolkargo_dispatch')),
                                 );
                               },
-                              icon: const Icon(Icons.send, size: 16),
-                              label: const FittedBox(
+                              icon: Icon(Icons.send, size: 16, color: AppColors.primaryOf(context)),
+                              label: FittedBox(
                                 fit: BoxFit.scaleDown,
-                                child: Text('Telegram', style: TextStyle(fontSize: 12)),
+                                child: Text('Telegram', style: TextStyle(fontSize: 12, color: AppColors.textPrimaryOf(context))),
                               ),
                               style: OutlinedButton.styleFrom(
                                 minimumSize: const Size.fromHeight(44),
+                                side: BorderSide(color: AppColors.borderOf(context)),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                             ),
@@ -375,86 +461,20 @@ class ProfileScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                // Truck Animation showcase card
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.border),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: AppColors.electricBlueLight,
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: const Icon(Icons.local_shipping_rounded, color: AppColors.electricBlue, size: 24),
-                      ),
-                      const SizedBox(width: 14),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Анимация рейса Jolgo',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                            SizedBox(height: 2),
-                            Text(
-                              'Грузовик Porter II • Маршрут и слоты',
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      FilledButton.tonal(
-                        onPressed: () => context.push('/truck-animation'),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: AppColors.electricBlueLight,
-                          foregroundColor: AppColors.electricBlue,
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        child: const Text(
-                          'Открыть',
-                          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 const SizedBox(height: 12),
                 // About JolCargo Kubik card with replay splash button
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: AppColors.borderOf(context)),
                   ),
                   child: Row(
                     children: [
                       const JolCargoLogo(size: 38),
                       const SizedBox(width: 12),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -463,15 +483,15 @@ class ProfileScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
+                                color: AppColors.textPrimaryOf(context),
                               ),
                             ),
-                            SizedBox(height: 2),
+                            const SizedBox(height: 2),
                             Text(
                               'Швейная логистика Бишкека • v1.0.0',
                               style: TextStyle(
                                 fontSize: 12,
-                                color: AppColors.textSecondary,
+                                color: AppColors.textSecondaryOf(context),
                               ),
                             ),
                           ],
@@ -479,8 +499,8 @@ class ProfileScreen extends StatelessWidget {
                       ),
                       TextButton.icon(
                         onPressed: () => context.push('/splash'),
-                        icon: const Icon(Icons.play_circle_fill_rounded, size: 16, color: AppColors.textSecondary),
-                        label: const Text('Сплэш', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+                        icon: Icon(Icons.play_circle_fill_rounded, size: 16, color: AppColors.textSecondaryOf(context)),
+                        label: Text('Сплэш', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondaryOf(context))),
                       ),
                     ],
                   ),
@@ -494,22 +514,22 @@ class ProfileScreen extends StatelessWidget {
                       context.read<AuthCubit>().logout();
                       context.push('/welcome');
                     },
-                    icon: const Icon(Icons.logout_rounded, color: AppColors.orangeDark),
-                    label: const FittedBox(
+                    icon: Icon(Icons.logout_rounded, color: AppColors.amberOf(context)),
+                    label: FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
                         'Сменить роль или выйти из аккаунта',
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w800,
-                          color: AppColors.orangeDark,
+                          color: AppColors.amberOf(context),
                         ),
                       ),
                     ),
                     style: OutlinedButton.styleFrom(
-                      side: BorderSide(color: AppColors.orange.withValues(alpha: 0.5), width: 1.5),
+                      side: BorderSide(color: AppColors.amberOf(context).withValues(alpha: 0.5), width: 1.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                      backgroundColor: Colors.white,
+                      backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
                     ),
                   ),
                 ),

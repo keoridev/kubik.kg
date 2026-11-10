@@ -53,7 +53,6 @@ class JolCargoApiClient {
         'Accept': 'application/json',
       };
 
-  /// Check server health at GET /health
   Future<Map<String, dynamic>> checkHealth({String? overrideBaseUrl}) async {
     final startTime = DateTime.now();
     final url = overrideBaseUrl ?? baseUrl;

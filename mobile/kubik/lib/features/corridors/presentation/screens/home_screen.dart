@@ -2,13 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kubik/core/theme/app_colors.dart';
-import 'package:kubik/features/auth/cubit/auth_cubit.dart';
-import 'package:kubik/features/auth/cubit/auth_state.dart';
-import 'package:kubik/features/auth/models/auth_user.dart' as auth;
+import 'package:kubik/core/theme/cubit/theme_cubit.dart';
+import 'package:kubik/core/widgets/role_switch_sheet.dart';
 import 'package:kubik/features/corridors/cubit/corridors_cubit.dart';
 import 'package:kubik/features/corridors/cubit/corridors_state.dart';
 import 'package:kubik/features/corridors/models/batch_trip.dart';
-import 'package:kubik/core/network/widgets/data_mode_switch_button.dart';
 import 'package:kubik/core/network/widgets/data_source_sheet.dart';
 import 'package:kubik/features/corridors/presentation/screens/driver_mode_screen.dart';
 import 'package:kubik/core/widgets/jolcargo_logo.dart';
@@ -17,238 +15,7 @@ import 'package:kubik/core/widgets/app_skeleton.dart';
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  void _showProfileQuickSheet(BuildContext context, CorridorsState state, CorridorsCubit cubit) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return BlocBuilder<AuthCubit, AuthState>(
-          builder: (context, authState) {
-            final user = authState.user;
-            final isSeller = state.isSeller;
-            final titleName = isSeller
-                ? (user?.workshop?.workshopName ?? 'Швейный цех "Айпери"')
-                : (user?.driver?.fullName ?? 'Азамат Касымов');
-            final subInfo = isSeller
-                ? (user?.workshop?.district ?? 'Район ТЭЦ')
-                : '${user?.driver?.truckModel ?? "Hyundai Porter II"} • 01KG 774 AB';
-
-            return SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    // Pull indicator
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.border,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-
-                    // Profile User Card
-                    Row(
-                      children: [
-                        Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: AppColors.electricBlueLight,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Icon(
-                            isSeller ? Icons.storefront_rounded : Icons.local_shipping_rounded,
-                            color: AppColors.electricBlue,
-                            size: 28,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                titleName,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.textPrimary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                subInfo,
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: AppColors.textSecondary,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-                    const Divider(color: AppColors.border, height: 1),
-                    const SizedBox(height: 18),
-
-                    // 1. Role Switcher
-                    const Text(
-                      'Режим приложения',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: InkWell(
-                            onTap: () {
-                              cubit.switchRole(UserRole.sellerWorkshop);
-                              context.read<AuthCubit>().switchRole(auth.UserRole.workshop);
-                              Navigator.of(ctx).pop();
-                            },
-                            borderRadius: BorderRadius.circular(16),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-                              decoration: BoxDecoration(
-                                color: isSeller ? AppColors.electricBlueLight : Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: isSeller ? AppColors.electricBlue : AppColors.border,
-                                  width: isSeller ? 2 : 1,
-                                ),
-                              ),
-                              child: Column(
-                                children: [
-                                  Icon(
-                                    Icons.storefront_rounded,
-                                    color: isSeller ? AppColors.electricBlue : AppColors.textSecondary,
-                                    size: 24,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Швейный цех',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: isSeller ? FontWeight.w800 : FontWeight.w600,
-                                      color: isSeller ? AppColors.electricBlueDark : AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: InkWell(
-                            onTap: () {
-                              cubit.switchRole(UserRole.porterDriver);
-                              context.read<AuthCubit>().switchRole(auth.UserRole.driver);
-                              Navigator.of(ctx).pop();
-                            },
-                            borderRadius: BorderRadius.circular(16),
-                            child: AnimatedContainer(
-                              duration: const Duration(milliseconds: 180),
-                              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-                              decoration: BoxDecoration(
-                                color: !isSeller ? AppColors.electricBlueLight : Colors.white,
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(
-                                  color: !isSeller ? AppColors.electricBlue : AppColors.border,
-                                  width: !isSeller ? 2 : 1,
-                                ),
-                              ),
-                              child: Column(
-                                children: [
-                                  Icon(
-                                    Icons.local_shipping_rounded,
-                                    color: !isSeller ? AppColors.electricBlue : AppColors.textSecondary,
-                                    size: 24,
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    'Водитель',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: !isSeller ? FontWeight.w800 : FontWeight.w600,
-                                      color: !isSeller ? AppColors.electricBlueDark : AppColors.textPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 20),
-
-                    // 2. Data Mode Switcher (Server vs Mock)
-                    const Text(
-                      'Источник данных',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const DataModeSwitchButton(isCompact: false),
-                    const SizedBox(height: 20),
-
-                    // 3. Navigation Links
-                    OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.of(ctx).pop();
-                        context.push('/profile');
-                      },
-                      icon: const Icon(Icons.badge_outlined, size: 20),
-                      label: const Text('Открыть кабинет компании', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                      style: OutlinedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(48),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: () {
-                        Navigator.of(ctx).pop();
-                        context.push('/welcome');
-                      },
-                      icon: const Icon(Icons.logout_rounded, size: 18, color: Colors.redAccent),
-                      label: const Text('Сменить аккаунт / Выйти', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w700)),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
+  // Role switcher is handled via RoleSwitchSheet.show(context)
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<CorridorsCubit, CorridorsState>(
@@ -256,9 +23,9 @@ class HomeScreen extends StatelessWidget {
         final cubit = context.read<CorridorsCubit>();
 
         return Scaffold(
-          backgroundColor: AppColors.background,
+          backgroundColor: AppColors.backgroundOf(context),
           appBar: AppBar(
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.surfaceOf(context),
             elevation: 0,
             titleSpacing: 16,
             title: FittedBox(
@@ -279,12 +46,12 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
+                    Text(
                       'JolCargo',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
-                        color: AppColors.textPrimary,
+                        color: AppColors.textPrimaryOf(context),
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -292,14 +59,14 @@ class HomeScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                       decoration: BoxDecoration(
-                        color: AppColors.background,
+                        color: AppColors.backgroundOf(context),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.border),
+                        border: Border.all(color: AppColors.borderOf(context)),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Бишкек',
                         style: TextStyle(
-                          color: AppColors.textSecondary,
+                          color: AppColors.textSecondaryOf(context),
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
                         ),
@@ -310,23 +77,33 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             actions: [
+              // Theme switcher
+              IconButton(
+                onPressed: () => context.read<ThemeCubit>().toggleTheme(),
+                icon: Icon(
+                  AppColors.isDark(context) ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                  color: AppColors.textSecondaryOf(context),
+                  size: 20,
+                ),
+                tooltip: 'Сменить тему',
+              ),
               // Skeleton reload button
               IconButton(
                 onPressed: () => cubit.loadBatches(),
-                icon: const Icon(Icons.sync_rounded, color: AppColors.textSecondary, size: 20),
+                icon: Icon(Icons.sync_rounded, color: AppColors.textSecondaryOf(context), size: 20),
                 tooltip: 'Обновить рейсы',
               ),
               // Clean Profile / Role Switch Button
               Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: () => _showProfileQuickSheet(context, state, cubit),
+                  onTap: () => RoleSwitchSheet.show(context),
                   borderRadius: BorderRadius.circular(14),
                   child: Container(
                     margin: const EdgeInsets.only(right: 14),
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: AppColors.electricBlueLight,
+                      color: AppColors.isDark(context) ? const Color(0xFF1E3A8A).withValues(alpha: 0.4) : AppColors.electricBlueLight,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(color: AppColors.electricBlue.withValues(alpha: 0.2)),
                     ),
@@ -341,16 +118,16 @@ class HomeScreen extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           state.isSeller ? 'Цех' : 'Водитель',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.electricBlueDark,
+                            color: AppColors.isDark(context) ? Colors.white : AppColors.electricBlueDark,
                           ),
                         ),
                         const SizedBox(width: 4),
-                        const Icon(
+                        Icon(
                           Icons.keyboard_arrow_down_rounded,
-                          color: AppColors.electricBlueDark,
+                          color: AppColors.isDark(context) ? Colors.white : AppColors.electricBlueDark,
                           size: 16,
                         ),
                       ],
@@ -360,7 +137,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ],
           ),
-          body: state.isSeller ? _buildSellerView(context, state, cubit) : const DriverModeScreen(),
+          body: state.isSeller ? _buildSellerView(context, state, cubit) : const DriverModeScreen(showAppBar: false),
         );
       },
     );
@@ -370,6 +147,8 @@ class HomeScreen extends StatelessWidget {
     if (state.isLoading) {
       return const HomeScreenSkeletonView();
     }
+
+    final isDark = AppColors.isDark(context);
 
     final districts = [
       'р-н ТЭЦ (Мой цех)',
@@ -403,9 +182,9 @@ class HomeScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surfaceOf(context),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.border),
+                border: Border.all(color: AppColors.borderOf(context)),
                 boxShadow: [
                   BoxShadow(
                     color: Colors.black.withValues(alpha: 0.03),
@@ -422,13 +201,13 @@ class HomeScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: AppColors.electricBlueLight,
+                          color: AppColors.primaryLightOf(context),
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: const Icon(Icons.location_on_rounded, color: AppColors.electricBlue, size: 20),
+                        child: Icon(Icons.location_on_rounded, color: AppColors.primaryOf(context), size: 20),
                       ),
                       const SizedBox(width: 10),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -437,7 +216,7 @@ class HomeScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
+                                color: AppColors.textSecondaryOf(context),
                               ),
                             ),
                             Text(
@@ -445,7 +224,7 @@ class HomeScreen extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.textPrimary,
+                                color: AppColors.textPrimaryOf(context),
                               ),
                             ),
                           ],
@@ -454,15 +233,15 @@ class HomeScreen extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Divider(color: AppColors.border, height: 1),
+                  Divider(color: AppColors.borderOf(context), height: 1),
                   const SizedBox(height: 10),
 
-                  const Text(
+                  Text(
                     'Выберите район цеха:',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: AppColors.textSecondary,
+                      color: AppColors.textSecondaryOf(context),
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -484,10 +263,10 @@ class HomeScreen extends StatelessWidget {
                               duration: const Duration(milliseconds: 150),
                               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                               decoration: BoxDecoration(
-                                color: isSelected ? AppColors.electricBlue : AppColors.background,
+                                color: isSelected ? AppColors.primaryOf(context) : AppColors.surfaceRaisedOf(context),
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
-                                  color: isSelected ? AppColors.electricBlue : AppColors.border,
+                                  color: isSelected ? AppColors.primaryOf(context) : AppColors.borderOf(context),
                                 ),
                               ),
                               child: Text(
@@ -495,7 +274,9 @@ class HomeScreen extends StatelessWidget {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                  color: isSelected ? Colors.white : AppColors.textPrimary,
+                                  color: isSelected
+                                      ? (isDark ? const Color(0xFF0F1115) : Colors.white)
+                                      : AppColors.textPrimaryOf(context),
                                 ),
                               ),
                             ),
@@ -510,12 +291,12 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 20),
 
             // 2. Where to Deliver: "Куда везем партию?" (Kaspi / Yandex Go style)
-            const Text(
+            Text(
               'Куда везем партию?',
               style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
-                color: AppColors.textPrimary,
+                color: AppColors.textPrimaryOf(context),
                 letterSpacing: -0.3,
               ),
             ),
@@ -530,6 +311,7 @@ class HomeScreen extends StatelessWidget {
               childAspectRatio: 1.05,
               children: [
                 _buildDestinationCard(
+                  context,
                   title: 'СЦ Wildberries',
                   subtitle: 'ул. Абаканская, 121',
                   badge: 'Хит • Каждые 30 мин',
@@ -541,6 +323,7 @@ class HomeScreen extends StatelessWidget {
                   onTap: () => cubit.selectHub('wb'),
                 ),
                 _buildDestinationCard(
+                  context,
                   title: 'Рынок Дордой',
                   subtitle: 'Северная стоянка / Кожа',
                   badge: 'Утренний сбор',
@@ -552,6 +335,7 @@ class HomeScreen extends StatelessWidget {
                   onTap: () => cubit.selectHub('dordoi'),
                 ),
                 _buildDestinationCard(
+                  context,
                   title: 'Рынок Мадина',
                   subtitle: 'ул. Менделеева / Чүй',
                   badge: 'Ткани и фурнитура',
@@ -563,6 +347,7 @@ class HomeScreen extends StatelessWidget {
                   onTap: () => cubit.selectHub('madina'),
                 ),
                 _buildDestinationCard(
+                  context,
                   title: 'Фулфилмент',
                   subtitle: 'Склады партнеров',
                   badge: 'Упаковка и WB',
@@ -637,7 +422,8 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDestinationCard({
+  Widget _buildDestinationCard(
+    BuildContext context, {
     required String title,
     required String subtitle,
     required String badge,
@@ -656,16 +442,16 @@ class HomeScreen extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.electricBlueLight : Colors.white,
+            color: isSelected ? AppColors.primaryLightOf(context) : AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: isSelected ? AppColors.electricBlue : AppColors.border,
+              color: isSelected ? AppColors.primaryOf(context) : AppColors.borderOf(context),
               width: isSelected ? 2.0 : 1.0,
             ),
             boxShadow: [
               BoxShadow(
                 color: isSelected
-                    ? AppColors.electricBlue.withValues(alpha: 0.12)
+                    ? AppColors.primaryOf(context).withValues(alpha: 0.12)
                     : Colors.black.withValues(alpha: 0.02),
                 blurRadius: 10,
                 offset: const Offset(0, 3),
@@ -707,7 +493,7 @@ class HomeScreen extends StatelessWidget {
                           child: Icon(icon, size: 20, color: iconColor),
                         ),
                         if (isSelected)
-                          const Icon(Icons.check_circle_rounded, color: AppColors.electricBlue, size: 20),
+                          Icon(Icons.check_circle_rounded, color: AppColors.primaryOf(context), size: 20),
                       ],
                     ),
 
@@ -720,7 +506,7 @@ class HomeScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w800,
-                            color: isSelected ? AppColors.electricBlueDark : AppColors.textPrimary,
+                            color: isSelected ? AppColors.primaryDarkOf(context) : AppColors.textPrimaryOf(context),
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -728,9 +514,9 @@ class HomeScreen extends StatelessWidget {
                         const SizedBox(height: 2),
                         Text(
                           subtitle,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 11,
-                            color: AppColors.textSecondary,
+                            color: AppColors.textSecondaryOf(context),
                             fontWeight: FontWeight.w500,
                           ),
                           maxLines: 1,
@@ -747,13 +533,13 @@ class HomeScreen extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                         decoration: BoxDecoration(
                           color: isSelected
-                              ? AppColors.electricBlue.withValues(alpha: 0.15)
-                              : AppColors.background,
+                              ? AppColors.primaryLightOf(context)
+                              : AppColors.surfaceRaisedOf(context),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: isSelected
-                                ? AppColors.electricBlue.withValues(alpha: 0.3)
-                                : AppColors.border,
+                                ? AppColors.primaryOf(context).withValues(alpha: 0.3)
+                                : AppColors.borderOf(context),
                           ),
                         ),
                         child: Text(
@@ -761,7 +547,7 @@ class HomeScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w800,
-                            color: isSelected ? AppColors.electricBlueDark : AppColors.textPrimary,
+                            color: isSelected ? AppColors.primaryDarkOf(context) : AppColors.textSecondaryOf(context),
                           ),
                         ),
                       ),
@@ -777,11 +563,13 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildModernBatchCard(BuildContext context, BatchTrip trip) {
+    final isDark = AppColors.isDark(context);
+
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.03),
@@ -805,18 +593,18 @@ class HomeScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                     decoration: BoxDecoration(
-                      color: AppColors.electricBlueLight,
+                      color: AppColors.primaryLightOf(context),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.access_time_filled_rounded, size: 13, color: AppColors.electricBlue),
+                        Icon(Icons.access_time_filled_rounded, size: 13, color: AppColors.primaryOf(context)),
                         const SizedBox(width: 4),
                         Text(
                           trip.departureTime.startsWith('Выезд') ? trip.departureTime : 'Выезд: ${trip.departureTime}',
-                          style: const TextStyle(
-                            color: AppColors.electricBlueDark,
+                          style: TextStyle(
+                            color: AppColors.primaryDarkOf(context),
                             fontSize: 11,
                             fontWeight: FontWeight.w800,
                           ),
@@ -834,10 +622,10 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(width: 3),
                   Text(
                     '${trip.driverRating}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.textPrimary,
+                      color: AppColors.textPrimaryOf(context),
                     ),
                   ),
                 ],
@@ -850,36 +638,36 @@ class HomeScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: AppColors.surfaceRaisedOf(context),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
               children: [
-                const Icon(Icons.radio_button_checked, size: 16, color: AppColors.electricBlue),
+                Icon(Icons.radio_button_checked, size: 16, color: AppColors.primaryOf(context)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     trip.originCorridor,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.textPrimary,
+                      color: AppColors.textPrimaryOf(context),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 6),
-                  child: Icon(Icons.arrow_forward_rounded, size: 16, color: AppColors.textSecondary),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Icon(Icons.arrow_forward_rounded, size: 16, color: AppColors.textSecondaryOf(context)),
                 ),
                 Expanded(
                   child: Text(
                     trip.destinationHub,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.electricBlueDark,
+                      color: AppColors.primaryDarkOf(context),
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -903,18 +691,22 @@ class HomeScreen extends StatelessWidget {
                         height: 22,
                         margin: const EdgeInsets.symmetric(horizontal: 2),
                         decoration: BoxDecoration(
-                          color: isOccupied ? const Color(0xFFE2E8F0) : Colors.white,
+                          color: isOccupied
+                              ? (isDark ? const Color(0xFF2B3242) : const Color(0xFFE2E8F0))
+                              : (isDark ? AppColors.surfaceDark : Colors.white),
                           borderRadius: BorderRadius.circular(6),
                           border: Border.all(
-                            color: isOccupied ? const Color(0xFFCBD5E1) : AppColors.electricBlue,
+                            color: isOccupied
+                                ? AppColors.borderOf(context)
+                                : AppColors.primaryOf(context),
                             width: isOccupied ? 1 : 1.5,
                           ),
                         ),
                         child: isOccupied
-                            ? const Icon(
+                            ? Icon(
                                 Icons.lock_rounded,
                                 size: 11,
-                                color: AppColors.textSecondary,
+                                color: AppColors.textSecondaryOf(context),
                               )
                             : null, // Чистый пустой прямоугольник с синей рамкой
                       ),
@@ -930,10 +722,10 @@ class HomeScreen extends StatelessWidget {
                   alignment: Alignment.centerRight,
                   child: Text(
                     'Свободно ${trip.availableSlots} из 6 мест',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.electricBlueDark,
+                      color: AppColors.primaryDarkOf(context),
                     ),
                   ),
                 ),
@@ -950,11 +742,11 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Весь Портер 1 300 сом',
                       style: TextStyle(
                         fontSize: 11,
-                        color: AppColors.textMuted,
+                        color: AppColors.textMutedOf(context),
                         decoration: TextDecoration.lineThrough,
                         fontWeight: FontWeight.w600,
                       ),
@@ -966,10 +758,10 @@ class HomeScreen extends StatelessWidget {
                         children: [
                           Text(
                             'от ${trip.baseSlotPriceSom} сом',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w900,
-                              color: AppColors.textPrimary,
+                              color: AppColors.textPrimaryOf(context),
                               letterSpacing: -0.3,
                             ),
                           ),
@@ -977,13 +769,13 @@ class HomeScreen extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                             decoration: BoxDecoration(
-                              color: AppColors.emeraldLight,
+                              color: AppColors.emeraldLightOf(context),
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
                               'Выгода ${1300 - trip.baseSlotPriceSom} с',
-                              style: const TextStyle(
-                                color: AppColors.emeraldDark,
+                              style: TextStyle(
+                                color: AppColors.emeraldDarkOf(context),
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -1005,8 +797,8 @@ class HomeScreen extends StatelessWidget {
                 icon: const Icon(Icons.arrow_forward_rounded, size: 16),
                 label: const Text('Выбрать', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.electricBlue,
-                  foregroundColor: Colors.white,
+                  backgroundColor: AppColors.primaryOf(context),
+                  foregroundColor: isDark ? const Color(0xFF0F1115) : Colors.white,
                   minimumSize: const Size(110, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   shape: RoundedRectangleBorder(

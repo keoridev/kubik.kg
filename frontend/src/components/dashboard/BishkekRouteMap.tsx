@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Play, 
-  Pause, 
-  RotateCcw, 
-  Truck, 
-  Navigation, 
+import {
+  Play,
+  Pause,
+  RotateCcw,
+  Truck,
+  Navigation,
   CheckCircle2,
-  FileText, 
+  FileText,
   Image as ImageIcon,
 } from 'lucide-react';
 import type { BatchTrip, WaypointStop } from '../../types/jolcargo';
@@ -112,11 +112,10 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
         <div className="flex items-center gap-2 shrink-0 self-end sm:self-auto">
           <button
             onClick={() => setIsPlaying((p) => !p)}
-            className={`px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-all ${
-              isPlaying
-                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
-            }`}
+            className={`px-3 py-1.5 rounded-xl font-semibold text-xs flex items-center gap-1.5 transition-all ${isPlaying
+              ? 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+              : 'bg-blue-600 hover:bg-blue-700 text-white shadow-xs'
+              }`}
           >
             {isPlaying ? (
               <>
@@ -335,35 +334,24 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
           </span>
         </div>
 
-        <div className={`grid ${
-          trip.waypoints.length === 1
-            ? 'grid-cols-1'
-            : trip.waypoints.length === 2
-            ? 'grid-cols-1 sm:grid-cols-2'
-            : trip.waypoints.length === 3
-            ? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3'
-            : trip.waypoints.length === 4
-            ? 'grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4'
-            : 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4'
-        } gap-3`}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {trip.waypoints.map((stop, idx) => {
             const isLoaded = stop.status === 'loaded';
-            const lifoLocation = 
-              idx === 0 
-                ? 'У кабины' 
-                : idx === trip.waypoints.length - 1 
-                ? 'У дверей (LIFO)' 
-                : 'Центр';
+            const lifoLocation =
+              idx === 0
+                ? 'У кабины'
+                : idx === trip.waypoints.length - 1
+                  ? 'У дверей (LIFO)'
+                  : 'Центр';
 
             return (
               <div
                 key={stop.order}
                 onClick={() => setActiveStopIndex(idx)}
-                className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between ${
-                  activeStopIndex === idx
-                    ? 'bg-blue-50/50 border-blue-500 shadow-xs ring-1 ring-blue-500/20'
-                    : 'bg-white border-slate-200 hover:border-slate-300'
-                }`}
+                className={`p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between overflow-hidden ${activeStopIndex === idx
+                  ? 'bg-blue-50/50 border-blue-500 shadow-xs ring-1 ring-blue-500/20'
+                  : 'bg-white border-slate-200 hover:border-slate-300'
+                  }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -375,27 +363,38 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
                         {stop.workshopName}
                       </span>
                     </div>
-                    <span className="text-[10px] text-slate-500 font-medium shrink-0 bg-slate-100/80 px-2 py-0.5 rounded-md">
+                    <span className="text-[10px] text-slate-500 font-medium shrink-0 whitespace-nowrap bg-slate-100/80 px-2 py-0.5 rounded-md">
                       {lifoLocation}
                     </span>
                   </div>
 
-                  <div className="text-[11px] text-slate-500 line-clamp-1 mb-2.5" title={stop.address}>
+                  <div className="text-[11px] text-slate-500 truncate mb-2.5" title={stop.address}>
                     {stop.address}
                   </div>
                 </div>
 
-                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] min-h-[30px]">
-                  {isLoaded ? (
-                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 shrink-0">
-                      <CheckCircle2 className="w-3 h-3" />
-                      Загружен
-                    </span>
-                  ) : (
-                    <span className="text-[10px] text-slate-400 shrink-0">
-                      Ожидает погрузки
-                    </span>
-                  )}
+
+
+
+
+
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] min-h-[32px]">
+                  <div className="min-w-0 shrink">
+                    {isLoaded ? (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-600 truncate">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span className="truncate">Загружен</span>
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-slate-400 truncate block">
+                        Ожидает погрузки
+                      </span>
+
+                    )}
+
+
+                  </div>
+
 
                   <div className="flex items-center gap-1.5 shrink-0">
                     {stop.checkInPhotoUrl && onPreviewPhoto && (
@@ -404,10 +403,11 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
                           e.stopPropagation();
                           onPreviewPhoto(stop.checkInPhotoUrl!);
                         }}
-                        className="p-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] transition-colors flex items-center justify-center"
+                        type="button"
+                        className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] transition-colors flex items-center justify-center shrink-0"
                         title="Фотоконтроль мешков"
                       >
-                        <ImageIcon className="w-3 h-3" />
+                        <ImageIcon className="w-3.5 h-3.5" />
                       </button>
                     )}
 
@@ -417,9 +417,10 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
                           e.stopPropagation();
                           onPreviewWbPass(stop);
                         }}
-                        className="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] transition-colors flex items-center gap-1"
+                        type="button"
+                        className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] transition-colors flex items-center gap-1 shrink-0 whitespace-nowrap"
                       >
-                        <FileText className="w-3 h-3 text-blue-600 shrink-0" />
+                        <FileText className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                         Талон WB
                       </button>
                     )}

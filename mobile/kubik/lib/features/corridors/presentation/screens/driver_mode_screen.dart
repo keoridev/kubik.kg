@@ -5,7 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:kubik/core/theme/app_colors.dart';
+import 'package:kubik/core/theme/cubit/theme_cubit.dart';
 import 'package:kubik/core/widgets/truck_cargo_photo_dialog.dart';
+import 'package:kubik/core/widgets/jolcargo_logo.dart';
+import 'package:kubik/core/widgets/role_switch_sheet.dart';
 import 'package:kubik/features/auth/cubit/auth_cubit.dart';
 import 'package:kubik/features/auth/cubit/auth_state.dart';
 
@@ -67,7 +70,8 @@ class WorkshopPickupItem {
 }
 
 class DriverModeScreen extends StatefulWidget {
-  const DriverModeScreen({super.key});
+  final bool showAppBar;
+  const DriverModeScreen({super.key, this.showAppBar = true});
 
   @override
   State<DriverModeScreen> createState() => _DriverModeScreenState();
@@ -329,7 +333,9 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
+    final isDark = AppColors.isDark(context);
+
+    final content = SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 120),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -345,9 +351,9 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                 margin: const EdgeInsets.only(bottom: 14),
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: isDark ? AppColors.surfaceDark : Colors.white,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppColors.border),
+                  border: Border.all(color: AppColors.borderOf(context)),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.03),
@@ -365,10 +371,10 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: AppColors.electricBlueLight,
+                            color: AppColors.emeraldLightOf(context),
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Icon(Icons.local_shipping_rounded, color: AppColors.electricBlue, size: 24),
+                          child: Icon(Icons.local_shipping_rounded, color: AppColors.emeraldOf(context), size: 24),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
@@ -377,17 +383,17 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                             children: [
                               Text(
                                 driverName,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w900,
-                                  color: AppColors.textPrimary,
+                                  color: AppColors.textPrimaryOf(context),
                                 ),
                               ),
                               Text(
                                 truckInfo,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
-                                  color: AppColors.textSecondary,
+                                  color: AppColors.textSecondaryOf(context),
                                   fontWeight: FontWeight.w500,
                                 ),
                               ),
@@ -397,13 +403,13 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.emeraldLight,
+                            color: AppColors.emeraldLightOf(context),
                             borderRadius: BorderRadius.circular(8),
                           ),
-                          child: const Text(
+                          child: Text(
                             'На линии',
                             style: TextStyle(
-                              color: AppColors.emeraldDark,
+                              color: AppColors.emeraldDarkOf(context),
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                             ),
@@ -412,7 +418,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                       ],
                     ),
                     const SizedBox(height: 14),
-                    const Divider(color: AppColors.border, height: 1),
+                    Divider(color: AppColors.borderOf(context), height: 1),
                     const SizedBox(height: 12),
 
                     // Earnings Display
@@ -420,7 +426,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        const Flexible(
+                        Flexible(
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
@@ -431,17 +437,17 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                                   'Заработок за рейс:',
                                   style: TextStyle(
                                     fontSize: 13,
-                                    color: AppColors.textSecondary,
+                                    color: AppColors.textSecondaryOf(context),
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
-                                SizedBox(height: 2),
+                                const SizedBox(height: 2),
                                 Text(
-                                  '1 500 сом',
+                                  '1 830 сом',
                                   style: TextStyle(
                                     fontSize: 28,
                                     fontWeight: FontWeight.w900,
-                                    color: AppColors.textPrimary,
+                                    color: AppColors.textPrimaryOf(context),
                                     letterSpacing: -0.5,
                                   ),
                                 ),
@@ -457,13 +463,13 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                               decoration: BoxDecoration(
-                                color: AppColors.emeraldLight,
+                                color: AppColors.emeraldLightOf(context),
                                 borderRadius: BorderRadius.circular(10),
                               ),
-                              child: const Text(
+                              child: Text(
                                 '+25% к обычному тарифу',
                                 style: TextStyle(
-                                  color: AppColors.emeraldDark,
+                                  color: AppColors.emeraldDarkOf(context),
                                   fontSize: 12,
                                   fontWeight: FontWeight.w800,
                                 ),
@@ -478,17 +484,17 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                     // Progress bar
                     ClipRRect(
                       borderRadius: BorderRadius.circular(8),
-                      child: const LinearProgressIndicator(
+                      child: LinearProgressIndicator(
                         value: 5 / 6,
                         minHeight: 8,
-                        backgroundColor: AppColors.background,
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.electricBlue),
+                        backgroundColor: AppColors.surfaceRaisedOf(context),
+                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.emeraldOf(context)),
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Занято 5 из 6 мест (83% объема кузова)',
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondaryOf(context), fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -500,10 +506,10 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: isDark ? AppColors.surfaceDark : Colors.white,
               borderRadius: BorderRadius.circular(20),
               border: Border.all(
-                color: _isTimerRunning ? AppColors.electricBlue : AppColors.border,
+                color: _isTimerRunning ? AppColors.emeraldOf(context) : AppColors.borderOf(context),
                 width: _isTimerRunning ? 1.8 : 1.0,
               ),
               boxShadow: [
@@ -525,7 +531,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                           Icon(
                             Icons.timer_outlined,
                             size: 20,
-                            color: _isTimerRunning ? AppColors.electricBlue : AppColors.orangeDark,
+                            color: _isTimerRunning ? AppColors.emeraldOf(context) : AppColors.amberOf(context),
                           ),
                           const SizedBox(width: 6),
                           Expanded(
@@ -536,7 +542,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w800,
-                                color: _isTimerRunning ? AppColors.electricBlueDark : AppColors.textPrimary,
+                                color: _isTimerRunning ? AppColors.emeraldDarkOf(context) : AppColors.textPrimaryOf(context),
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -547,7 +553,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                       const SizedBox(height: 2),
                       Text(
                         _isTimerRunning ? 'Идет отсчет бесплатного ожидания' : 'Швейники выносят груз к воротам',
-                        style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondaryOf(context)),
                       ),
                     ],
                   ),
@@ -556,7 +562,9 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                 ElevatedButton(
                   onPressed: _toggleCountdownTimer,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _isTimerRunning ? AppColors.textPrimary : AppColors.electricBlue,
+                    backgroundColor: _isTimerRunning
+                        ? (isDark ? const Color(0xFF334155) : AppColors.textPrimary)
+                        : AppColors.emeraldOf(context),
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     minimumSize: const Size(120, 44),
@@ -571,7 +579,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                   const SizedBox(width: 4),
                   IconButton(
                     onPressed: _resetTimer,
-                    icon: const Icon(Icons.refresh, size: 20, color: AppColors.textSecondary),
+                    icon: Icon(Icons.refresh, size: 20, color: AppColors.textSecondaryOf(context)),
                     tooltip: 'Сбросить таймер',
                   ),
                 ],
@@ -581,12 +589,12 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
           const SizedBox(height: 16),
 
           // 3. Section Title
-          const Text(
+          Text(
             'Точки сбора груза',
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: AppColors.textPrimary,
+              color: AppColors.textPrimaryOf(context),
               letterSpacing: -0.3,
             ),
           ),
@@ -605,6 +613,95 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
           ),
         ],
       ),
+    );
+
+    if (!widget.showAppBar) {
+      return content;
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.backgroundOf(context),
+      appBar: AppBar(
+        backgroundColor: isDark ? AppColors.surfaceDark : Colors.white,
+        elevation: 0,
+        titleSpacing: 16,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const JolCargoLogo(size: 28),
+            const SizedBox(width: 8),
+            Text(
+              'JolCargo',
+              style: TextStyle(
+                fontSize: 19,
+                fontWeight: FontWeight.w900,
+                color: AppColors.textPrimaryOf(context),
+              ),
+            ),
+            const SizedBox(width: 6),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF064E3B) : AppColors.emeraldLight,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Text(
+                'Маршрут',
+                style: TextStyle(
+                  color: AppColors.emeraldDark,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          IconButton(
+            onPressed: () => context.read<ThemeCubit>().toggleTheme(),
+            icon: Icon(
+              isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+              color: AppColors.textSecondaryOf(context),
+              size: 20,
+            ),
+            tooltip: 'Сменить тему',
+          ),
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: () => RoleSwitchSheet.show(context),
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                margin: const EdgeInsets.only(right: 14),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF064E3B).withValues(alpha: 0.4) : AppColors.emeraldLight,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.emerald.withValues(alpha: 0.3)),
+                ),
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.local_shipping_rounded, color: AppColors.emerald, size: 16),
+                    SizedBox(width: 5),
+                    Text(
+                      'Водитель',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.emeraldDark,
+                      ),
+                    ),
+                    SizedBox(width: 3),
+                    Icon(Icons.keyboard_arrow_down_rounded, color: AppColors.emeraldDark, size: 15),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: content,
     );
   }
 
@@ -645,16 +742,17 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
   }
 
   Widget _buildWorkshopCard(BuildContext context, WorkshopPickupItem item) {
+    final isDark = AppColors.isDark(context);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: isDark ? AppColors.surfaceDark : Colors.white,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: item.isDone
               ? AppColors.emerald
               : item.isCurrent
                   ? AppColors.electricBlue
-                  : AppColors.border,
+                  : AppColors.borderOf(context),
           width: item.isCurrent || item.isDone ? 1.8 : 1.0,
         ),
         boxShadow: [
@@ -713,20 +811,20 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
                   color: item.isDone
-                      ? AppColors.emeraldLight
+                      ? AppColors.emeraldLightOf(context)
                       : item.isCurrent
-                          ? AppColors.electricBlueLight
-                          : AppColors.background,
+                          ? AppColors.primaryLightOf(context)
+                          : AppColors.surfaceRaisedOf(context),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (item.isDone) ...[
-                      const Icon(Icons.check_circle_rounded, size: 12, color: AppColors.emeraldDark),
+                      Icon(Icons.check_circle_rounded, size: 12, color: AppColors.emeraldDarkOf(context)),
                       const SizedBox(width: 4),
                     ] else if (item.isCurrent) ...[
-                      const Icon(Icons.radio_button_checked_rounded, size: 12, color: AppColors.electricBlueDark),
+                      Icon(Icons.radio_button_checked_rounded, size: 12, color: AppColors.primaryDarkOf(context)),
                       const SizedBox(width: 4),
                     ],
                     Text(
@@ -735,10 +833,10 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                         fontSize: 11,
                         fontWeight: FontWeight.w800,
                         color: item.isDone
-                            ? AppColors.emeraldDark
+                            ? AppColors.emeraldDarkOf(context)
                             : item.isCurrent
-                                ? AppColors.electricBlueDark
-                                : AppColors.textSecondary,
+                                ? AppColors.primaryDarkOf(context)
+                                : AppColors.textSecondaryOf(context),
                       ),
                     ),
                   ],
@@ -752,12 +850,14 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: item.isDone ? AppColors.emeraldLight.withValues(alpha: 0.3) : AppColors.electricBlueLight,
+              color: item.isDone
+                  ? AppColors.emeraldLightOf(context)
+                  : AppColors.primaryLightOf(context),
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: item.isDone
-                    ? AppColors.emerald.withValues(alpha: 0.3)
-                    : AppColors.electricBlue.withValues(alpha: 0.3),
+                    ? AppColors.emeraldOf(context).withValues(alpha: 0.3)
+                    : AppColors.primaryOf(context).withValues(alpha: 0.3),
               ),
             ),
             child: Row(
@@ -765,7 +865,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                 Icon(
                   Icons.inventory_2_rounded,
                   size: 20,
-                  color: item.isDone ? AppColors.emeraldDark : AppColors.electricBlue,
+                  color: item.isDone ? AppColors.emeraldDarkOf(context) : AppColors.primaryOf(context),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
@@ -774,10 +874,10 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                       children: [
                         TextSpan(
                           text: '${item.pickupAction} • ',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary,
+                            color: AppColors.textPrimaryOf(context),
                           ),
                         ),
                         TextSpan(
@@ -785,7 +885,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w900,
-                            color: item.isDone ? AppColors.emeraldDark : AppColors.electricBlueDark,
+                            color: item.isDone ? AppColors.emeraldDarkOf(context) : AppColors.primaryDarkOf(context),
                           ),
                         ),
                       ],
@@ -834,10 +934,10 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: item.isWbPassAttached ? AppColors.emeraldLight : AppColors.background,
+                  color: item.isWbPassAttached ? AppColors.emeraldLightOf(context) : AppColors.surfaceRaisedOf(context),
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: item.isWbPassAttached ? AppColors.emerald : AppColors.border,
+                    color: item.isWbPassAttached ? AppColors.emeraldOf(context) : AppColors.borderOf(context),
                     width: 1.2,
                   ),
                 ),
@@ -846,7 +946,7 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                     Icon(
                       item.isWbPassAttached ? Icons.verified_rounded : Icons.badge_outlined,
                       size: 18,
-                      color: item.isWbPassAttached ? AppColors.emeraldDark : AppColors.electricBlue,
+                      color: item.isWbPassAttached ? AppColors.emeraldDarkOf(context) : AppColors.primaryOf(context),
                     ),
                     const SizedBox(width: 8),
                     Expanded(
@@ -857,14 +957,14 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: item.isWbPassAttached ? AppColors.emeraldDark : AppColors.textPrimary,
+                          color: item.isWbPassAttached ? AppColors.emeraldDarkOf(context) : AppColors.textPrimaryOf(context),
                         ),
                       ),
                     ),
                     Icon(
                       item.isWbPassAttached ? Icons.check_circle_rounded : Icons.attach_file_rounded,
                       size: 16,
-                      color: item.isWbPassAttached ? AppColors.emeraldDark : AppColors.textSecondary,
+                      color: item.isWbPassAttached ? AppColors.emeraldDarkOf(context) : AppColors.textSecondaryOf(context),
                     ),
                   ],
                 ),
@@ -886,9 +986,9 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                 decoration: BoxDecoration(
-                  color: AppColors.emeraldLight.withValues(alpha: 0.5),
+                  color: AppColors.emeraldLightOf(context),
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.emerald.withValues(alpha: 0.4)),
+                  border: Border.all(color: AppColors.emeraldOf(context).withValues(alpha: 0.3)),
                 ),
                 child: Row(
                   children: [
@@ -896,13 +996,13 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppColors.emerald,
+                        color: AppColors.emeraldOf(context),
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: const Icon(Icons.photo_camera_rounded, color: Colors.white, size: 18),
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
@@ -912,17 +1012,17 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
-                              color: AppColors.emeraldDark,
+                              color: AppColors.emeraldDarkOf(context),
                             ),
                           ),
                           Text(
                             'Нажмите, чтобы просмотреть фотоотчет заезда',
-                            style: TextStyle(fontSize: 10, color: AppColors.textSecondary),
+                            style: TextStyle(fontSize: 10, color: AppColors.textSecondaryOf(context)),
                           ),
                         ],
                       ),
                     ),
-                    const Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppColors.emeraldDark),
+                    Icon(Icons.arrow_forward_ios_rounded, size: 12, color: AppColors.emeraldDarkOf(context)),
                   ],
                 ),
               ),
@@ -938,13 +1038,13 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: AppColors.emeraldLight,
+                  color: AppColors.emeraldLightOf(context),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.emerald, width: 1.5),
+                  border: Border.all(color: AppColors.emeraldOf(context), width: 1.5),
                 ),
                 child: IconButton(
                   onPressed: () => _makePhoneCall(item.phone),
-                  icon: const Icon(Icons.phone_in_talk, color: AppColors.emeraldDark, size: 22),
+                  icon: Icon(Icons.phone_in_talk, color: AppColors.emeraldDarkOf(context), size: 22),
                   tooltip: 'Позвонить в цех',
                   padding: EdgeInsets.zero,
                 ),
@@ -956,11 +1056,11 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                 flex: 2,
                 child: OutlinedButton.icon(
                   onPressed: () => _openNavigation(item.address),
-                  icon: const Icon(Icons.near_me_rounded, size: 18, color: AppColors.electricBlue),
+                  icon: Icon(Icons.near_me_rounded, size: 18, color: AppColors.primaryOf(context)),
                   label: const Text('2GIS', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
-                    side: const BorderSide(color: AppColors.border, width: 1.2),
+                    foregroundColor: AppColors.textPrimaryOf(context),
+                    side: BorderSide(color: AppColors.borderOf(context), width: 1.2),
                     minimumSize: const Size.fromHeight(48),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
@@ -980,9 +1080,11 @@ class _DriverModeScreenState extends State<DriverModeScreen> {
                     style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: item.isDone ? AppColors.border : AppColors.electricBlue,
-                    foregroundColor: Colors.white,
-                    disabledForegroundColor: AppColors.textSecondary,
+                    backgroundColor: item.isDone
+                        ? AppColors.surfaceRaisedOf(context)
+                        : AppColors.primaryOf(context),
+                    foregroundColor: isDark ? const Color(0xFF0F1115) : Colors.white,
+                    disabledForegroundColor: AppColors.textSecondaryOf(context),
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     minimumSize: const Size.fromHeight(48),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),

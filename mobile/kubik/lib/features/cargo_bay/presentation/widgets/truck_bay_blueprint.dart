@@ -23,15 +23,16 @@ class TruckBayBlueprint extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selectedCount = slots.where((s) => s.isSelected).length;
+    final isDark = AppColors.isDark(context);
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surfaceOf(context),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: AppColors.borderOf(context)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Colors.black.withValues(alpha: isDark ? 0.2 : 0.04),
             blurRadius: 16,
             offset: const Offset(0, 4),
           ),
@@ -45,9 +46,9 @@ class TruckBayBlueprint extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: AppColors.surfaceRaisedOf(context),
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: AppColors.borderOf(context)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -58,10 +59,10 @@ class TruckBayBlueprint extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: AppColors.electricBlueLight,
+                          color: AppColors.primaryLightOf(context),
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: const Icon(Icons.local_shipping_rounded, size: 16, color: AppColors.electricBlue),
+                        child: Icon(Icons.local_shipping_rounded, size: 16, color: AppColors.primaryOf(context)),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
@@ -71,8 +72,8 @@ class TruckBayBlueprint extends StatelessWidget {
                             Flexible(
                               child: Text(
                                 driverName,
-                                style: const TextStyle(
-                                  color: AppColors.textPrimary,
+                                style: TextStyle(
+                                  color: AppColors.textPrimaryOf(context),
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -85,8 +86,8 @@ class TruckBayBlueprint extends StatelessWidget {
                             const SizedBox(width: 2),
                             Text(
                               '$driverRating',
-                              style: const TextStyle(
-                                color: AppColors.textPrimary,
+                              style: TextStyle(
+                                color: AppColors.textPrimaryOf(context),
                                 fontSize: 12,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -100,14 +101,14 @@ class TruckBayBlueprint extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.surfaceOf(context),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.border),
+                    border: Border.all(color: AppColors.borderOf(context)),
                   ),
-                  child: const Text(
+                  child: Text(
                     'КАБИНА',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.textSecondaryOf(context),
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
@@ -141,23 +142,23 @@ class TruckBayBlueprint extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
             decoration: BoxDecoration(
-              color: AppColors.background,
+              color: AppColors.surfaceRaisedOf(context),
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: AppColors.borderOf(context)),
             ),
             alignment: Alignment.center,
-            child: const FittedBox(
+            child: FittedBox(
               fit: BoxFit.scaleDown,
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: AppColors.textSecondary),
-                  SizedBox(width: 6),
+                  Icon(Icons.keyboard_arrow_up_rounded, size: 18, color: AppColors.textSecondaryOf(context)),
+                  const SizedBox(width: 6),
                   Text(
                     'ЗАДНИЙ БОРТ (ПОГРУЗКА)',
                     style: TextStyle(
-                      color: AppColors.textSecondary,
+                      color: AppColors.textSecondaryOf(context),
                       fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.5,
@@ -173,23 +174,23 @@ class TruckBayBlueprint extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: AppColors.electricBlueLight,
+              color: AppColors.primaryLightOf(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.electricBlue.withValues(alpha: 0.3)),
+              border: Border.all(color: AppColors.primaryOf(context).withValues(alpha: 0.3)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.info_outline_rounded, size: 18, color: AppColors.electricBlue),
+                Icon(Icons.info_outline_rounded, size: 18, color: AppColors.primaryOf(context)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     selectedCount > 0
                         ? 'Ваш груз займет $selectedCount из 6 мест в кузове'
                         : 'Нажмите [+] или выберите секцию кузова',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.electricBlueDark,
+                      color: AppColors.primaryOf(context),
                     ),
                   ),
                 ),
@@ -202,24 +203,26 @@ class TruckBayBlueprint extends StatelessWidget {
   }
 
   Widget _buildSlotCard(BuildContext context, CargoSlot slot, int spotNumber) {
+    final isDark = AppColors.isDark(context);
+
     if (slot.isOccupied) {
       return Container(
         decoration: BoxDecoration(
-          color: const Color(0xFFF1F5F9),
+          color: isDark ? const Color(0xFF1E2530) : const Color(0xFFF1F5F9),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.border),
+          border: Border.all(color: AppColors.borderOf(context)),
         ),
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.lock_outline_rounded, size: 18, color: AppColors.textMuted),
+            Icon(Icons.lock_outline_rounded, size: 18, color: AppColors.textMutedOf(context)),
             const SizedBox(height: 4),
             Text(
               slot.occupiedBy ?? 'Занято другим цехом',
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textMuted,
+              style: TextStyle(
+                color: AppColors.textMutedOf(context),
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -243,40 +246,44 @@ class TruckBayBlueprint extends StatelessWidget {
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
             decoration: BoxDecoration(
-              color: AppColors.electricBlue,
+              color: AppColors.primaryOf(context),
               borderRadius: BorderRadius.circular(14),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.electricBlue.withValues(alpha: 0.35),
+                  color: AppColors.primaryOf(context).withValues(alpha: 0.35),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
               ],
             ),
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-            child: const Column(
+            child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.check_circle_rounded, size: 18, color: Colors.white),
-                    SizedBox(width: 6),
+                    Icon(
+                      Icons.check_circle_rounded,
+                      size: 18,
+                      color: isDark ? const Color(0xFF0F172A) : Colors.white,
+                    ),
+                    const SizedBox(width: 6),
                     Text(
                       'Ваш груз',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: isDark ? const Color(0xFF0F172A) : Colors.white,
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
                   'Выбрано',
                   style: TextStyle(
-                    color: Colors.white70,
+                    color: isDark ? const Color(0xFF0F172A).withValues(alpha: 0.8) : Colors.white70,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -300,20 +307,20 @@ class TruckBayBlueprint extends StatelessWidget {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surfaceOf(context),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.border, width: 1.5),
+            border: Border.all(color: AppColors.borderOf(context), width: 1.5),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.add_rounded, size: 18, color: AppColors.textSecondary),
+              Icon(Icons.add_rounded, size: 18, color: AppColors.textSecondaryOf(context)),
               const SizedBox(height: 4),
               Text(
                 'Свободно',
                 style: TextStyle(
-                  color: AppColors.textPrimary.withValues(alpha: 0.8),
+                  color: AppColors.textPrimaryOf(context).withValues(alpha: 0.8),
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -321,8 +328,8 @@ class TruckBayBlueprint extends StatelessWidget {
               const SizedBox(height: 2),
               Text(
                 '${slot.basePriceSom} сом',
-                style: const TextStyle(
-                  color: AppColors.textSecondary,
+                style: TextStyle(
+                  color: AppColors.textSecondaryOf(context),
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                 ),
