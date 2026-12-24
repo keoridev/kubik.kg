@@ -73,11 +73,6 @@ class CorridorsRepository {
 
     try {
       final rawList = await apiClient.getTrips(hubId: hubId, district: district);
-      if (rawList.isEmpty) {
-        // If backend returned empty list, provide mock or empty
-        return _filterMockBatches(hubId);
-      }
-
       return rawList.map((item) {
         final id = item['id']?.toString() ?? 'BATCH-402';
         final corridor = item['corridor_name']?.toString() ?? 'Коридор Бишкек';

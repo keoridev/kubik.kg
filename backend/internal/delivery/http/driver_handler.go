@@ -54,7 +54,7 @@ func (h *DriverHandler) ScanQR(c *gin.Context) {
 			return
 		}
 
-		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("SCAN_FAILED", err.Error()))
+		respondInternal(c, "SCAN_FAILED", err)
 		return
 	}
 
@@ -68,20 +68,22 @@ func (h *DriverHandler) ScanQR(c *gin.Context) {
 
 func (h *DriverHandler) GetTripManifest(c *gin.Context) {
 	tripID := c.Param("id")
-	if tripID == "" {
-		c.JSON(http.StatusBadRequest, dto.ErrorResponse("INVALID_TRIP_ID", "Не указан ID рейса"))
+	if _, err := uuid.Parse(tripID); err != nil {
+		c.JSON(http.StatusBadRequest, dto.ErrorResponse("INVALID_TRIP_ID", "Некорректный UUID рейса"))
 		return
 	}
 
 	bookings, err := h.bookingService.ListTripBookings(c.Request.Context(), tripID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("FETCH_MANIFEST_FAILED", err.Error()))
+		respondInternal(c, "FETCH_MANIFEST_FAILED", err)
 		return
 	}
 
 	response := make([]dto.BookingResponse, len(bookings))
 	for i, b := range bookings {
 		response[i] = dto.FromDomainBooking(b)
+		// ПИН знает только цех: если показать его водителю, эскроу теряет смысл
+		response[i].EscrowPin = ""
 	}
 
 	c.JSON(http.StatusOK, dto.SuccessResponse(map[string]interface{}{

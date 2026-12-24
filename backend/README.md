@@ -1,129 +1,53 @@
-# JolCargo (CargoPool KG) — High-Concurrency Go Backend
+# JolCargo: бэкенд
 
-Высоконагруженный бэкенд на **Go 1.23+** для B2B-платформы сборных городских грузоперевозок **JolCargo (CargoPool KG)** в г. Бишкек.
+Бэкенд на **Go 1.23+** для B2B-платформы сборных городских грузоперевозок **JolCargo (CargoPool KG)** в г. Бишкек.
 
 Платформа решает ключевую логистическую проблему швейных цехов и селлеров маркетплейсов (Wildberries, Ozon, Дордой, Мадина): вместо аренды целого Hyundai Porter за 1 300 сом малый бизнес бронирует **отдельные стандартизированные ячейки (слоты A1, A2, B1, B2, C1, C2)** в кузове по цене 400–450 сом с защитой сделки (Escrow).
 
 ---
 
-## Архитектура: Clean Architecture
-
-Проект спроектирован по принципам чистой архитектуры с четким разделением слоев и инверсией зависимостей:
+## Структура
 
 ```
 backend/
-├── cmd/
-│   └── api/
-│       └── main.go                 # Точка входа: DI, graceful shutdown, slog
-├── config/
-│   └── config.go                   # Конфигурация из переменных окружения
+├── cmd/api/main.go            # Сборка зависимостей, graceful shutdown
+├── config/                    # Переменные окружения
 ├── internal/
-│   ├── domain/                     # Бизнес-сущности и ошибки (чистый Go, 0 зависимостей)
-│   │   ├── batch_trip.go           # Рейс, модель Porter, коридоры
-│   │   ├── cargo_slot.go           # Слоты кузова (A1, A2, B1, B2, C1, C2, LIFO)
-│   │   ├── booking.go              # Бронь, Escrow ПИН-код, упаковка (мешки/коробки/рулоны)
-│   │   ├── hub.go                  # Хабы (WB Абаканская, 121) и зоны (ТЭЦ, Восток-5)
-│   │   └── errors.go               # Доменные ошибки (ErrSlotAlreadyBooked и др.)
-│   ├── repository/                 # Слой работы с БД
-│   │   ├── interfaces.go           # Контракты репозиториев и Transactor
-│   │   └── postgres/
-│   │       ├── pool.go             # pgxpool.Pool с настройками пула
-│   │       ├── slot_repo.go        # SELECT ... FOR UPDATE пессимистические блокировки
-│   │       ├── trip_repo.go        # Рейсы и обновление счетчиков
-│   │       ├── booking_repo.go     # Бронирования и валидация Escrow PIN
-│   │       └── hub_repo.go         # PostGIS точки (ST_X, ST_Y) и полигоны
-│   ├── service/                    # Бизнес-логика приложения
-│   │   ├── pricing_service.go      # Динамический расчет скидок от объема (LIFO)
-│   │   ├── trip_service.go         # Выдача рейсов и состояния кузова
-│   │   └── booking_service.go      # Атомарные транзакции бронирования + WS broadcast
-│   └── delivery/                   # Слой взаимодействия с внешним миром
-│       ├── http/                   # Gin REST API
-│       │   ├── dto/                # Request / Response структуры с тегами валидации
-│       │   ├── middleware.go       # CORS, structured JSON slog, recovery
-│       │   ├── router.go           # Маршрутизация API v1
-│       │   ├── trip_handler.go     # Эндпоинты рейсов и хабов
-│       │   ├── booking_handler.go  # Эндпоинт бронирования с обработкой 409 Conflict
-│       │   └── driver_handler.go   # Эндпоинт сканирования QR и манифеста рейса
-│       └── ws/                     # Realtime WebSockets
-│           ├── hub.go              # Hub с изоляцией по комнатам trip_id
-│           ├── client.go           # Чтение/запись, ping-pong heartbeat
-│           └── message.go          # Протокол WebSocket событий
-├── migrations/
-│   ├── 000001_init_schema.up.sql   # Таблицы + PostGIS геометрия
-│   └── 000002_seed_data.up.sql     # Бишкекские коридоры, хабы и Портеры
-├── Dockerfile                      # Multi-stage сборка (Go 1.23 -> Alpine 3.20)
-├── docker-compose.yml              # PostGIS 16 + Go API
-└── .env.example
+│   ├── domain/                # Сущности и доменные ошибки
+│   ├── repository/postgres/   # pgx, транзакции, SELECT ... FOR UPDATE
+│   ├── service/
+│   │   ├── match_service.go   # JolMatch: крюк, порядок погрузки, рейтинг
+│   │   ├── slot_booking.go    # Бронь, цена, приёмка, выплата
+│   │   └── batching_engine.go # Расстояния: гаверсинус или 2GIS
+│   └── delivery/
+│       ├── http/              # Gin, DTO, middleware
+│       └── ws/                # Комнаты по trip_id
+└── migrations/
+    ├── 001_init.up.sql
+    └── 002_directory_and_match.up.sql  # Можно применять повторно
 ```
 
----
+## Ключевые решения
 
-## Ключевые архитектурные решения
+**Двойная бронь невозможна.** Строки мест блокируются через `SELECT ... FOR UPDATE` всегда в одном порядке. Проигравший получает `409 SLOT_ALREADY_TAKEN`.
 
-### 1. Предотвращение Double-Booking (Конкурентная безопасность)
-При одновременной попытке нескольких швейных цехов забронировать один и тот же слот (например, `B1`), сервис `BookingService` выполняет транзакцию на уровне PostgreSQL через `jackc/pgx/v5`:
-```sql
-SELECT id, trip_id, slot_code, position_row, position_col, status, price_som, booking_id
-FROM cargo_slots
-WHERE trip_id = $1 AND slot_code = ANY($2)
-FOR UPDATE;
-```
-Если хотя бы один из запрошенных слотов уже имеет статус `reserved` или `occupied`, транзакция немедленно откатывается (`Rollback`), и клиенту возвращается:
-- **HTTP Status:** `409 Conflict`
-- **Error Code:** `SLOT_ALREADY_BOOKED`
+**Цена.** Места сортируются по коду, i-е по счёту (с нуля) дешевле на `50·i` сом, минимум 300. Целый Porter — 1300 сом.
 
-### 2. Динамический расчет скидки от объема (LIFO Volume Discount)
-- 1-й слот: базовая ставка (например, 450 сом)
-- 2-й слот: скидка 50 сом (итого 850 сом)
-- 3-й слот: скидка 100 сом (итого 1 250 сом)
-- Экономия цеха относительно индивидуального найма Портера (1 300 сом) наглядно рассчитывается и возвращается в DTO.
+**Рейтинг JolMatch.** Из 100 вычитается 8 за километр крюка, 4 за час ожидания, 1 за каждые 25 сом сверх самого дешёвого варианта и 15, если груз ломает порядок погрузки.
 
-### 3. Realtime WebSockets
-При успешном бронировании любого слота в кузове сервер рассылает событие всем подключенным клиентам, просматривающим данный рейс:
-```json
-{
-  "type": "SLOT_RESERVED",
-  "trip_id": "trip-bishkek-wb-001",
-  "payload": {
-    "slot_codes": ["B1"],
-    "occupied_slots": 3,
-    "total_slots": 6,
-    "timestamp": "2026-10-14T14:30:00Z"
-  }
-}
-```
+**ПИН и QR** видит только цех в ответе на бронь. В манифест водителя и логи ПИН не попадает.
 
-### 4. Цифровой талон погрузки (Escrow Защита)
-При бронировании генерируется криптографически безопасный 4-значный ПИН-код (`pickup_pin`, например `4829`). Деньги замораживаются до тех пор, пока водитель Портера не отсканирует QR-код цеха в точке сбора и сервер не подтвердит совпадение ПИНа через `POST /api/v1/driver/scan`.
+## Запуск
 
----
-
-## Быстрый запуск через Docker Compose
-
-### 1. Запуск базы данных с PostGIS и API сервера:
 ```bash
 docker compose up --build -d
 ```
 
-### 2. Проверка статуса контейнеров:
-```bash
-docker compose ps
-```
-Контейнер базы `jolkargo_postgres` автоматически применит миграции и сиды из папки `/docker-entrypoint-initdb.d/`.
-
-### 3. Проверка работоспособности:
 ```bash
 curl http://localhost:8080/health
 ```
-Ответ:
-```json
-{
-  "status": "ok",
-  "service": "jolkargo-api",
-  "city": "Bishkek",
-  "time": "2026-10-14T12:00:00Z"
-}
-```
+
+Настройки перечислены в `.env.example`. База снаружи доступна на порту 5433.
 
 ---
 
@@ -138,7 +62,7 @@ curl http://localhost:8080/health
 Возвращает список собирающихся рейсов с прогрессом заполнения кузова (например, `4/6` слотов):
 ```json
 {
-  "status": "success",
+  "success": true,
   "data": [
     {
       "id": "a0000000-0000-0000-0000-000000000001",
@@ -162,7 +86,7 @@ curl http://localhost:8080/health
 Возвращает интерактивную матрицу ячеек:
 ```json
 {
-  "status": "success",
+  "success": true,
   "data": {
     "total_slots": 6,
     "occupied_slots": 2,
@@ -225,7 +149,7 @@ curl http://localhost:8080/health
 Успешный ответ (`201 Created`):
 ```json
 {
-  "status": "success",
+  "success": true,
   "data": {
     "booking_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     "trip_id": "a0000000-0000-0000-0000-000000000001",
@@ -246,10 +170,10 @@ curl http://localhost:8080/health
 Конфликт при одновременной попытке занять слот (`409 Conflict`):
 ```json
 {
-  "status": "error",
+  "success": false,
   "error": {
     "code": "SLOT_ALREADY_TAKEN",
-    "message": "Один или несколько выбранных слотов уже заняты другим цехом (конфликт конкурентности)"
+    "message": "Один или несколько выбранных слотов уже заняты другим цехом"
   }
 }
 ```
@@ -268,16 +192,16 @@ curl http://localhost:8080/health
 Ответ:
 ```json
 {
-  "status": "success",
+  "success": true,
   "data": {
     "status": "success",
-    "message": "Груз на борту, застрахован ✅",
+    "message": "Груз на борту ✅",
     "order_status": "loaded_on_board",
     "slots": ["B1", "B2"]
   }
 }
 ```
-*Сервер автоматически пушит событие в WebSocket цеха: "Груз на борту, застрахован".*
+*Сервер автоматически пушит событие в WebSocket цеха: "Груз на борту".*
 
 ### 6. Завершение рейса на складе WB / Дордой (Выплата водителю)
 `POST /api/v1/driver/complete-trip`
@@ -292,7 +216,7 @@ curl http://localhost:8080/health
 Ответ:
 ```json
 {
-  "status": "success",
+  "success": true,
   "data": {
     "status": "success",
     "message": "Рейс успешно завершен на складе. Средства Escrow разморожены.",
@@ -304,6 +228,48 @@ curl http://localhost:8080/health
   }
 }
 ```
+
+### 7. Подбор рейса (JolMatch)
+`POST /api/v1/match`
+```json
+{
+  "hub": "wb",
+  "unit_type": "bags",
+  "units_count": 6,
+  "pickup_coords": { "lat": 42.8765, "lng": 74.6345 }
+}
+```
+Ответ, лучшее предложение первым:
+```json
+{
+  "success": true,
+  "data": {
+    "slots_needed": 2,
+    "offers": [
+      {
+        "trip_id": "a0000000-0000-0000-0000-000000000004",
+        "driver_name": "Эрмек Т.",
+        "slot_codes": ["A1", "A2"],
+        "total_price_som": 850,
+        "saved_som": 450,
+        "whole_truck_cheaper": false,
+        "detour_km": 2.5,
+        "stop_number": 1,
+        "pickup_at": "2026-12-24T11:26:42Z",
+        "load_order_ok": true,
+        "driver_extra_som": 723,
+        "score": 77
+      }
+    ]
+  }
+}
+```
+
+### Остальные маршруты
+- `GET /api/v1/destinations`, `GET /api/v1/pickup-zones` — справочники
+- `GET /api/v1/trips/:id/details`, `GET /api/v1/trips/:id/route` — рейс и остановки
+- `GET /api/v1/bookings/:id`, `POST /api/v1/slots/book`
+- `POST /api/v1/driver/scan`, `GET /api/v1/driver/trips/:id/manifest`
 
 ---
 

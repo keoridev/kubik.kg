@@ -6,18 +6,6 @@ import (
 	"kubik.kg/backend/internal/domain"
 )
 
-type CreateBookingRequest struct {
-	TripID          string `json:"trip_id" binding:"required"`
-	WorkshopName    string `json:"workshop_name" binding:"required"`
-	ContactPhone    string `json:"contact_phone" binding:"required"`
-	PickupAddress   string `json:"pickup_address" binding:"required"`
-	PickupDistrict  string `json:"pickup_district" binding:"required"`
-	CargoUnitType   string `json:"cargo_unit_type" binding:"required"` // bags, boxes, rolls
-	CargoUnitsCount int    `json:"cargo_units_count" binding:"required,min=1"`
-	SlotCodes       []string `json:"slot_codes" binding:"required,min=1"` // e.g. ["B1", "B2"]
-	PaymentMethod   string   `json:"payment_method" binding:"required"`   // mbank, elqr
-}
-
 type BookingResponse struct {
 	ID              string   `json:"id"`
 	TripID          string   `json:"trip_id"`
@@ -30,7 +18,7 @@ type BookingResponse struct {
 	BookedSlotCodes []string `json:"booked_slot_codes"`
 	TotalPriceSom   int      `json:"total_price_som"`
 	SavedSom        int      `json:"saved_som"`
-	EscrowPin       string   `json:"escrow_pin"`
+	EscrowPin       string   `json:"escrow_pin,omitempty"`
 	PaymentMethod   string   `json:"payment_method"`
 	PaymentStatus   string   `json:"payment_status"`
 	Status          string   `json:"status"`

@@ -188,7 +188,7 @@ class JolCargoApiClient {
     final payload = {
       'qr_code_hash': qrOrPin,
       'pin_code': qrOrPin,
-      'bag_photo_url': photoUrl ?? 'https://example.com/bag-photo.jpg',
+      'bag_photo_url': photoUrl ?? '',
     };
 
     final response = await _client

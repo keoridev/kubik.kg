@@ -31,7 +31,7 @@ func (r *HubRepository) ListDestinations(ctx context.Context) ([]domain.Destinat
 	}
 	defer rows.Close()
 
-	var hubs []domain.DestinationHub
+	hubs := []domain.DestinationHub{}
 	for rows.Next() {
 		var h domain.DestinationHub
 		err := rows.Scan(
@@ -50,12 +50,12 @@ func (r *HubRepository) ListDestinations(ctx context.Context) ([]domain.Destinat
 		}
 		hubs = append(hubs, h)
 	}
-	return hubs, nil
+	return hubs, rows.Err()
 }
 
 func (r *HubRepository) ListPickupZones(ctx context.Context) ([]domain.PickupZone, error) {
 	query := `
-		SELECT id, name, district, estimated_minutes, active_workshops
+		SELECT id, name, district, estimated_minutes, active_workshops, lat, lng
 		FROM pickup_zones
 		ORDER BY active_workshops DESC
 	`
@@ -65,7 +65,7 @@ func (r *HubRepository) ListPickupZones(ctx context.Context) ([]domain.PickupZon
 	}
 	defer rows.Close()
 
-	var zones []domain.PickupZone
+	zones := []domain.PickupZone{}
 	for rows.Next() {
 		var z domain.PickupZone
 		err := rows.Scan(
@@ -74,11 +74,13 @@ func (r *HubRepository) ListPickupZones(ctx context.Context) ([]domain.PickupZon
 			&z.District,
 			&z.EstimatedMinutes,
 			&z.ActiveWorkshops,
+			&z.Latitude,
+			&z.Longitude,
 		)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan pickup zone: %w", err)
 		}
 		zones = append(zones, z)
 	}
-	return zones, nil
+	return zones, rows.Err()
 }

@@ -5,12 +5,15 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log/slog"
 	"math/big"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"kubik.kg/backend/internal/delivery/ws"
 	"kubik.kg/backend/internal/domain"
@@ -22,6 +25,7 @@ type CreateBookingRequest struct {
 	TripID            uuid.UUID            `json:"trip_id" binding:"required"`
 	WorkshopID        uuid.UUID            `json:"workshop_id" binding:"required"`
 	WorkshopName      string               `json:"workshop_name" binding:"required"`
+	ContactPhone      string               `json:"contact_phone"`
 	PickupAddress     string               `json:"pickup_address" binding:"required"`
 	PickupLat         float64              `json:"pickup_lat" binding:"required"`
 	PickupLng         float64              `json:"pickup_lng" binding:"required"`
@@ -85,15 +89,8 @@ func (s *SlotBookingService) ValidateVolumeCapacity(
 		return domain.ErrNoSlotsSelected
 	}
 
-	var maxUnitsPerSlot int
-	switch unitType {
-	case domain.CargoUnitBags:
-		maxUnitsPerSlot = 4
-	case domain.CargoUnitBoxes:
-		maxUnitsPerSlot = 6
-	case domain.CargoUnitRolls:
-		maxUnitsPerSlot = 10
-	default:
+	maxUnitsPerSlot := unitType.MaxPerSlot()
+	if maxUnitsPerSlot == 0 {
 		return domain.ErrInvalidCargoUnit
 	}
 
@@ -129,6 +126,10 @@ func (s *SlotBookingService) BookSlots(
 		return nil, domain.ErrNoSlotsSelected
 	}
 
+	req.SelectedSlotCodes = slices.Clone(req.SelectedSlotCodes)
+	slices.Sort(req.SelectedSlotCodes)
+	req.SelectedSlotCodes = slices.Compact(req.SelectedSlotCodes)
+
 	// 1. Проверяем лимит вместимости до открытия транзакции
 	if err := s.ValidateVolumeCapacity(req.UnitType, req.UnitsCount, len(req.SelectedSlotCodes)); err != nil {
 		return nil, err
@@ -142,6 +143,15 @@ func (s *SlotBookingService) BookSlots(
 	defer func() {
 		_ = tx.Rollback(ctx)
 	}()
+
+	// Рейс блокируется от параллельного завершения, пока идет бронирование
+	status, err := s.repo.LockTripStatus(ctx, tx, req.TripID)
+	if err != nil {
+		return nil, err
+	}
+	if status != domain.TripStatusCollecting {
+		return nil, domain.ErrTripAlreadyDeparted
+	}
 
 	// 3. Выполняем SELECT ... FOR UPDATE для защиты от состояния гонки
 	lockedSlots, err := s.repo.GetSlotsForUpdate(ctx, tx, req.TripID, req.SelectedSlotCodes)
@@ -177,14 +187,14 @@ func (s *SlotBookingService) BookSlots(
 		req.SelectedSlotCodes,
 		req.WorkshopName,
 		req.UnitType,
-		req.UnitsCount,
+		distributeUnits(req.UnitsCount, len(req.SelectedSlotCodes), req.UnitType.MaxPerSlot()),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("failed to update slot occupancy: %w", err)
 	}
 
 	// 7. Генерация 4-значного криптографического PIN-кода (1000..9999)
-	pinCode, err := generateSecure4DigitPin()
+	pinCode, err := s.uniquePin(ctx, tx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to generate secure pin: %w", err)
 	}
@@ -199,6 +209,9 @@ func (s *SlotBookingService) BookSlots(
 		TripID:            req.TripID,
 		WorkshopID:        req.WorkshopID,
 		WorkshopName:      req.WorkshopName,
+		ContactPhone:      req.ContactPhone,
+		UnitType:          req.UnitType,
+		UnitsCount:        req.UnitsCount,
 		PickupAddress:     req.PickupAddress,
 		PickupLat:         req.PickupLat,
 		PickupLng:         req.PickupLng,
@@ -209,6 +222,7 @@ func (s *SlotBookingService) BookSlots(
 		QRCodeHash:        qrCodeHash,
 		PinCode:           pinCode,
 		BagPhotoURL:       req.BagPhotoURL,
+		OrderStatus:       "booked",
 		CreatedAt:         time.Now().UTC(),
 	}
 
@@ -228,26 +242,72 @@ func (s *SlotBookingService) BookSlots(
 		"slots", order.SelectedSlotCodes,
 		"total_price_som", order.TotalPriceSom,
 		"saved_som", order.SavedSom,
-		"pin", order.PinCode,
 	)
 
-	// 11. Рассылка WebSocket события: все мобильные клиенты увидят занятость
-	if s.wsHub != nil {
-		s.wsHub.Broadcast(&ws.EventMessage{
-			Type:   ws.EventSlotsUpdated,
-			TripID: req.TripID.String(),
-			Payload: map[string]interface{}{
-				"event":                "SLOT_OCCUPIED",
-				"trip_id":              req.TripID.String(),
-				"occupied_slots":       req.SelectedSlotCodes,
-				"occupied_by_workshop": req.WorkshopName,
-				"status":               "occupied",
-				"timestamp":            time.Now().UTC(),
-			},
-		})
-	}
+	// 11. Рассылка WebSocket события: все клиенты увидят новую матрицу кузова
+	s.broadcastMatrix(ctx, order)
 
 	return order, nil
+}
+
+// broadcastMatrix отправляет подписчикам рейса актуальную матрицу слотов.
+// Контекст отвязан от запроса: клиент мог уже отключиться, а остальные должны узнать о брони.
+func (s *SlotBookingService) broadcastMatrix(ctx context.Context, order *domain.BookingOrder) {
+	if s.wsHub == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 3*time.Second)
+	defer cancel()
+
+	slots, err := s.repo.GetSlotsByTripID(ctx, order.TripID)
+	if err != nil {
+		slog.Error("failed to load slot matrix for broadcast", "trip_id", order.TripID, "error", err)
+		return
+	}
+	occupied := 0
+	for _, slot := range slots {
+		if slot.IsOccupied() {
+			occupied++
+		}
+	}
+	s.wsHub.BroadcastSlotMatrix(order.TripID.String(), ws.SlotMatrixPayload{
+		Event:         "SLOT_OCCUPIED",
+		TripID:        order.TripID.String(),
+		WorkshopName:  order.WorkshopName,
+		BookedSlots:   order.SelectedSlotCodes,
+		OccupiedCount: occupied,
+		TotalCount:    len(slots),
+		Progress:      fmt.Sprintf("%d/%d", occupied, len(slots)),
+		Slots:         slots,
+	})
+}
+
+// uniquePin подбирает ПИН, не занятый другим активным заказом
+func (s *SlotBookingService) uniquePin(ctx context.Context, tx pgx.Tx) (string, error) {
+	for range 20 {
+		pin, err := generateSecure4DigitPin()
+		if err != nil {
+			return "", err
+		}
+		busy, err := s.repo.ActivePinExists(ctx, tx, pin)
+		if err != nil {
+			return "", err
+		}
+		if !busy {
+			return pin, nil
+		}
+	}
+	return "", errors.New("no free pickup pin available")
+}
+
+// distributeUnits раскладывает груз по ячейкам: 7 мешков в 2 ячейки -> [4, 3]
+func distributeUnits(units, slots, perSlot int) []int {
+	out := make([]int, slots)
+	for i := range out {
+		out[i] = min(units, perSlot)
+		units -= out[i]
+	}
+	return out
 }
 
 // generateSecure4DigitPin генерирует криптографически стойкий 4-значный ПИН (1000 - 9999)

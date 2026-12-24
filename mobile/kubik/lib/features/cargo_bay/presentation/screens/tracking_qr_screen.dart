@@ -12,6 +12,11 @@ class TrackingQrScreen extends StatefulWidget {
   final List<String> bookedSlots;
   final int paidAmountSom;
   final int savedSom;
+  final String pinCode;
+
+  /// Хеш, по которому сервер находит заказ при сканировании
+  final String? qrCodeHash;
+  final bool isDemo;
 
   const TrackingQrScreen({
     super.key,
@@ -19,6 +24,9 @@ class TrackingQrScreen extends StatefulWidget {
     required this.bookedSlots,
     required this.paidAmountSom,
     required this.savedSom,
+    this.pinCode = '4829',
+    this.qrCodeHash,
+    this.isDemo = true,
   });
 
   @override
@@ -27,7 +35,6 @@ class TrackingQrScreen extends StatefulWidget {
 
 class _TrackingQrScreenState extends State<TrackingQrScreen> {
   bool _isScannedByDriver = false;
-  static const String _pickupPin = '4829';
 
   void _simulateDriverScan() {
     setState(() {
@@ -43,11 +50,12 @@ class _TrackingQrScreenState extends State<TrackingQrScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final qrPayload = jsonEncode({
+    // В живом режиме QR содержит ровно то, что ждет /driver/checkin-qr
+    final qrPayload = widget.qrCodeHash ?? jsonEncode({
       'tripId': widget.batchTrip.id,
       'slots': widget.bookedSlots,
       'bagsCount': widget.bookedSlots.length * 4,
-      'pin': _pickupPin,
+      'pin': widget.pinCode,
       'escrowStatus': 'held_in_escrow_mbank',
       'hub': widget.batchTrip.destinationHub,
     });
@@ -206,7 +214,7 @@ class _TrackingQrScreenState extends State<TrackingQrScreen> {
                             ),
                           ),
                           Text(
-                            _pickupPin,
+                            widget.pinCode,
                             style: const TextStyle(
                               color: AppColors.electricBlueDark,
                               fontSize: 20,
@@ -320,7 +328,7 @@ class _TrackingQrScreenState extends State<TrackingQrScreen> {
             const SizedBox(height: 16),
 
             // Demo Simulation Button
-            ElevatedButton(
+            if (widget.isDemo) ElevatedButton(
               onPressed: _isScannedByDriver ? null : _simulateDriverScan,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _isScannedByDriver ? AppColors.emerald : AppColors.electricBlue,

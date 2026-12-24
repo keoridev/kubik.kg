@@ -46,30 +46,30 @@ type DestinationHubInfo struct {
 
 // RouteWaypoint — точка остановки Портера для погрузки/выгрузки
 type RouteWaypoint struct {
-	StopOrder              int       `json:"stop_order"`
-	WorkshopName           string    `json:"workshop_name"`
-	Address                string    `json:"address"`
-	Location               GeoPoint  `json:"location"`
-	DistanceToHubKm        float64   `json:"distance_to_hub_km"`
-	AssignedSlotCodes      []string  `json:"assigned_slot_codes"` // LIFO: A1/A2, B1/B2, C1/C2
-	PositionInTruck        string    `json:"position_in_truck"`   // "У кабины", "Центр кузова", "У задних дверей - LIFO"
-	EstimatedArrival       time.Time `json:"estimated_arrival"`
-	EstimatedWaitMinutes   int       `json:"estimated_wait_minutes"`
-	LoadingInstructions    string    `json:"loading_instructions"`
+	StopOrder            int       `json:"stop_order"`
+	WorkshopName         string    `json:"workshop_name"`
+	Address              string    `json:"address"`
+	Location             GeoPoint  `json:"location"`
+	DistanceToHubKm      float64   `json:"distance_to_hub_km"`
+	AssignedSlotCodes    []string  `json:"assigned_slot_codes"` // LIFO: A1/A2, B1/B2, C1/C2
+	PositionInTruck      string    `json:"position_in_truck"`   // "У кабины", "Центр кузова", "У задних дверей - LIFO"
+	EstimatedArrival     time.Time `json:"estimated_arrival"`
+	EstimatedWaitMinutes int       `json:"estimated_wait_minutes"`
+	LoadingInstructions  string    `json:"loading_instructions"`
 }
 
 // BatchRouteResult — итоговый маршрут сборного рейса и финансовый расчет
 type BatchRouteResult struct {
-	TripID                 uuid.UUID       `json:"trip_id"`
-	Destination            DestinationHubInfo `json:"destination"`
-	Waypoints              []RouteWaypoint `json:"waypoints"`
-	TotalDistanceKm        float64         `json:"total_distance_km"`
-	EstimatedDurationMins  int             `json:"estimated_duration_mins"`
-	TotalPoolSom           int             `json:"total_pool_som"`
-	DriverPayoutSom        int             `json:"driver_payout_som"`        // 85% от собранного пула
-	PlatformCommissionSom  int             `json:"platform_commission_som"` // 15% комиссия JolCargo
-	DriverCommissionRate   float64         `json:"driver_commission_rate"`
-	FilteredOutRequests    []PickupRequest `json:"filtered_out_requests,omitempty"`
+	TripID                uuid.UUID          `json:"trip_id"`
+	Destination           DestinationHubInfo `json:"destination"`
+	Waypoints             []RouteWaypoint    `json:"waypoints"`
+	TotalDistanceKm       float64            `json:"total_distance_km"`
+	EstimatedDurationMins int                `json:"estimated_duration_mins"`
+	TotalPoolSom          int                `json:"total_pool_som"`
+	DriverPayoutSom       int                `json:"driver_payout_som"`       // 85% от собранного пула
+	PlatformCommissionSom int                `json:"platform_commission_som"` // 15% комиссия JolCargo
+	DriverCommissionRate  float64            `json:"driver_commission_rate"`
+	FilteredOutRequests   []PickupRequest    `json:"filtered_out_requests,omitempty"`
 }
 
 type BatchingEngineService struct {
@@ -78,16 +78,22 @@ type BatchingEngineService struct {
 }
 
 const (
-	EarthRadiusKm             = 6371.0
-	BishkekCityRoadFactor     = 1.35  // Коэффициент извилистости и светофоров Бишкека
-	AveragePorterUrbanSpeedKmh = 25.0  // Средняя скорость Hyundai Porter по Бишкеку с учетом пробок
-	PickupLoadingWaitMins     = 10    // Время на погрузку мешков и фотоотчет в одном цехе
-	DefaultDriverPayoutRate   = 0.85  // 85% водителю
-	DefaultPlatformRate       = 0.15  // 15% платформе JolCargo
+	EarthRadiusKm              = 6371.0
+	BishkekCityRoadFactor      = 1.35 // Коэффициент извилистости и светофоров Бишкека
+	AveragePorterUrbanSpeedKmh = 25.0 // Средняя скорость Hyundai Porter по Бишкеку с учетом пробок
+	PickupLoadingWaitMins      = 10   // Время на погрузку мешков и фотоотчет в одном цехе
+	DefaultDriverPayoutRate    = 0.85 // 85% водителю
+	DefaultPlatformRate        = 0.15 // 15% платформе JolCargo
 )
 
 // Известные координаты ключевых хабов Бишкека
 var KnownHubs = map[string]DestinationHubInfo{
+	"fulfillment_alamedin": {
+		ID:       "fulfillment_alamedin",
+		Name:     "Фулфилмент CargoPool Hub Аламедин",
+		Address:  "ул. Жибек Жолу / ул. Лермонтова",
+		Location: GeoPoint{Lat: 42.8890, Lng: 74.6650},
+	},
 	"wb_abakanskaya": {
 		ID:       "wb_abakanskaya",
 		Name:     "СЦ Wildberries (ул. Абаканская, 121)",
@@ -235,13 +241,10 @@ func (s *BatchingEngineService) BuildOptimizedBatch(
 	}
 
 	// 4. Расчет выплат водителю и комиссии платформы
-	if totalPoolSom == 0 {
-		totalPoolSom = 1800 // Пример полного батча (450*2 + 450*2 + 500)
-	}
 	driverPayout := int(math.Round(float64(totalPoolSom) * DefaultDriverPayoutRate))
 	platformComm := totalPoolSom - driverPayout
 
-	totalDurationMins := int(math.Ceil((totalDistanceKm / AveragePorterUrbanSpeedKmh) * 60.0)) + (len(waypoints) * PickupLoadingWaitMins)
+	totalDurationMins := int(math.Ceil((totalDistanceKm/AveragePorterUrbanSpeedKmh)*60.0)) + (len(waypoints) * PickupLoadingWaitMins)
 
 	return &BatchRouteResult{
 		TripID:                tripID,

@@ -18,9 +18,13 @@ import (
 )
 
 func main() {
+	cfg := config.Load()
+
 	// 1. Structured Logging with log/slog
+	var logLevel slog.Level // info по умолчанию
+	_ = logLevel.UnmarshalText([]byte(cfg.LogLevel))
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{
-		Level: slog.LevelInfo,
+		Level: logLevel,
 	}))
 	slog.SetDefault(logger)
 
@@ -29,9 +33,6 @@ func main() {
 		"city", "Bishkek",
 		"version", "1.0.0",
 	)
-
-	// 2. Load Configuration
-	cfg := config.Load()
 
 	// 3. Connect to PostgreSQL (pgxpool)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -57,24 +58,26 @@ func main() {
 	slog.Info("websocket hub started")
 
 	// 6. Initialize Business Services
-	pricingService := service.NewPricingService()
 	tripService := service.NewTripService(tripRepo, slotRepo, hubRepo)
-	bookingService := service.NewBookingService(db, bookingRepo, slotRepo, tripRepo, pricingService, wsHub)
+	bookingService := service.NewBookingService(bookingRepo, wsHub)
 	slotBookingService := service.NewSlotBookingService(db.Pool, slotBookingRepo, wsHub)
-	batchingEngine := service.NewBatchingEngineService(os.Getenv("TWOGIS_API_KEY"))
+	batchingEngine := service.NewBatchingEngineService(cfg.TwoGISKey)
+	matchService := service.NewMatchService(slotBookingRepo, batchingEngine)
 
 	// 7. Initialize HTTP Handlers & Router
 	tripHandler := deliveryHttp.NewTripHandler(tripService)
 	bookingHandler := deliveryHttp.NewBookingHandler(bookingService, slotBookingService)
 	driverHandler := deliveryHttp.NewDriverHandler(bookingService, tripService)
-	jolCargoHandler := deliveryHttp.NewJolCargoHandler(slotBookingService, batchingEngine, slotBookingRepo, wsHub)
+	jolCargoHandler := deliveryHttp.NewJolCargoHandler(slotBookingService, slotBookingRepo, wsHub)
 
 	router := deliveryHttp.NewRouter(deliveryHttp.RouterConfig{
 		TripHandler:     tripHandler,
 		BookingHandler:  bookingHandler,
 		DriverHandler:   driverHandler,
 		JolCargoHandler: jolCargoHandler,
+		MatchHandler:    deliveryHttp.NewMatchHandler(matchService),
 		WSHub:           wsHub,
+		AllowedOrigins:  cfg.CORSOrigins,
 	})
 
 	// 8. Start HTTP Server with Graceful Shutdown

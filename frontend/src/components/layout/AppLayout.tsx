@@ -8,6 +8,7 @@ interface AppLayoutProps {
   onSelectTab: (tab: SidebarTab) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
+  isLive: boolean;
   children: React.ReactNode;
 }
 
@@ -16,6 +17,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
   onSelectTab,
   searchQuery,
   onSearchChange,
+  isLive,
   children,
 }) => {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
@@ -26,6 +28,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({
       <TopBar
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
+        isLive={isLive}
         onToggleMobileMenu={() => setIsMobileSidebarOpen(true)}
       />
 

@@ -17,20 +17,17 @@ import (
 
 type JolCargoHandler struct {
 	slotBookingService *service.SlotBookingService
-	batchingEngine     *service.BatchingEngineService
 	slotBookingRepo    *postgres.SlotBookingRepository
 	wsHub              *ws.Hub
 }
 
 func NewJolCargoHandler(
 	slotBookingService *service.SlotBookingService,
-	batchingEngine *service.BatchingEngineService,
 	slotBookingRepo *postgres.SlotBookingRepository,
 	wsHub *ws.Hub,
 ) *JolCargoHandler {
 	return &JolCargoHandler{
 		slotBookingService: slotBookingService,
-		batchingEngine:     batchingEngine,
 		slotBookingRepo:    slotBookingRepo,
 		wsHub:              wsHub,
 	}
@@ -94,11 +91,11 @@ func (h *JolCargoHandler) ListCorridors(c *gin.Context) {
 
 // 2. GET /api/v1/trips?hub=wb_abakanskaya — собирающиеся рейсы с прогрессом (например, 4/6 слотов)
 func (h *JolCargoHandler) ListTrips(c *gin.Context) {
-	hubFilter := c.Query("hub")
+	hubFilter := domain.NormalizeHubID(c.Query("hub"))
 
 	trips, err := h.slotBookingRepo.ListLiveTripsProgress(c.Request.Context(), hubFilter)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("FETCH_TRIPS_FAILED", err.Error()))
+		respondInternal(c, "FETCH_TRIPS_FAILED", err)
 		return
 	}
 
@@ -120,13 +117,13 @@ func (h *JolCargoHandler) GetTripSlots(c *gin.Context) {
 			c.JSON(http.StatusNotFound, dto.ErrorResponse("TRIP_NOT_FOUND", "Сборный рейс не найден"))
 			return
 		}
-		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("FETCH_TRIP_FAILED", err.Error()))
+		respondInternal(c, "FETCH_TRIP_FAILED", err)
 		return
 	}
 
 	slots, err := h.slotBookingRepo.GetSlotsByTripID(c.Request.Context(), tripUUID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("FETCH_SLOTS_FAILED", err.Error()))
+		respondInternal(c, "FETCH_SLOTS_FAILED", err)
 		return
 	}
 
@@ -140,25 +137,26 @@ func (h *JolCargoHandler) GetTripSlots(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, dto.SuccessResponse(map[string]interface{}{
-		"trip":           dto.FromDomainBatchTrip(*trip),
-		"total_slots":    6,
-		"occupied_slots": occupiedCount,
+		"trip":            dto.FromDomainBatchTrip(*trip),
+		"total_slots":     6,
+		"occupied_slots":  occupiedCount,
 		"available_slots": 6 - occupiedCount,
-		"progress":       fmt.Sprintf("%d/6", occupiedCount),
-		"slots":          slotResponses,
+		"progress":        fmt.Sprintf("%d/6", occupiedCount),
+		"slots":           slotResponses,
 	}))
 }
 
 // BookingRequestPayload — входные данные для POST /api/v1/bookings
 type BookingRequestPayload struct {
-	TripID          string               `json:"trip_id" binding:"required"`
-	SlotCodes       []string             `json:"slot_codes" binding:"required,min=1"`
-	UnitType        domain.CargoUnitType `json:"unit_type" binding:"required"`
-	UnitsCount      int                  `json:"units_count" binding:"required,min=1"`
-	WorkshopName    string               `json:"workshop_name" binding:"required"`
-	WorkshopID      *string              `json:"workshop_id,omitempty"`
-	PickupAddress   string               `json:"pickup_address"`
-	PickupCoords    struct {
+	TripID        string               `json:"trip_id" binding:"required"`
+	SlotCodes     []string             `json:"slot_codes" binding:"required,min=1"`
+	UnitType      domain.CargoUnitType `json:"unit_type" binding:"required"`
+	UnitsCount    int                  `json:"units_count" binding:"required,min=1"`
+	WorkshopName  string               `json:"workshop_name" binding:"required"`
+	WorkshopID    *string              `json:"workshop_id,omitempty"`
+	ContactPhone  string               `json:"contact_phone"`
+	PickupAddress string               `json:"pickup_address"`
+	PickupCoords  struct {
 		Lat float64 `json:"lat"`
 		Lng float64 `json:"lng"`
 	} `json:"pickup_coords"`
@@ -194,6 +192,7 @@ func (h *JolCargoHandler) CreateBooking(c *gin.Context) {
 		TripID:            tripUUID,
 		WorkshopID:        workshopUUID,
 		WorkshopName:      payload.WorkshopName,
+		ContactPhone:      payload.ContactPhone,
 		PickupAddress:     pickupAddr,
 		PickupLat:         payload.PickupCoords.Lat,
 		PickupLng:         payload.PickupCoords.Lng,
@@ -204,60 +203,24 @@ func (h *JolCargoHandler) CreateBooking(c *gin.Context) {
 
 	order, err := h.slotBookingService.BookSlots(c.Request.Context(), req)
 	if err != nil {
-		if errors.Is(err, domain.ErrSlotAlreadyTaken) || errors.Is(err, domain.ErrSlotAlreadyBooked) {
-			c.JSON(http.StatusConflict, dto.ErrorResponse(
-				"SLOT_ALREADY_TAKEN",
-				"Один или несколько выбранных слотов уже заняты другим цехом (конфликт конкурентности)",
-			))
-			return
-		}
-		if errors.Is(err, domain.ErrInvalidCapacity) {
-			c.JSON(http.StatusBadRequest, dto.ErrorResponse("INVALID_CAPACITY", err.Error()))
-			return
-		}
-		if errors.Is(err, domain.ErrSlotsNotFound) {
-			c.JSON(http.StatusNotFound, dto.ErrorResponse("SLOTS_NOT_FOUND", err.Error()))
-			return
-		}
-		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("BOOKING_FAILED", err.Error()))
+		respondBookingError(c, err)
 		return
 	}
 
-	// Отправка в WebSocket обновленной матрицы слотов
-	go func() {
-		slots, err := h.slotBookingRepo.GetSlotsByTripID(c.Request.Context(), tripUUID)
-		if err == nil {
-			occ := 0
-			for _, s := range slots {
-				if s.Status == domain.SlotStatusOccupied {
-					occ++
-				}
-			}
-			h.wsHub.BroadcastSlotMatrix(payload.TripID, ws.SlotMatrixPayload{
-				Event:         "SLOT_OCCUPIED",
-				TripID:        payload.TripID,
-				OccupiedCount: occ,
-				TotalCount:    6,
-				Progress:      fmt.Sprintf("%d/6", occ),
-				Slots:         slots,
-			})
-		}
-	}()
-
 	c.JSON(http.StatusCreated, dto.SuccessResponse(map[string]interface{}{
-		"booking_id":                  order.ID,
-		"trip_id":                     order.TripID,
-		"workshop_name":               order.WorkshopName,
-		"selected_slot_codes":         order.SelectedSlotCodes,
-		"total_price_som":             order.TotalPriceSom,
-		"saved_som":                   order.SavedSom,
+		"booking_id":                 order.ID,
+		"trip_id":                    order.TripID,
+		"workshop_name":              order.WorkshopName,
+		"selected_slot_codes":        order.SelectedSlotCodes,
+		"total_price_som":            order.TotalPriceSom,
+		"saved_som":                  order.SavedSom,
 		"full_porter_comparison_som": 1300,
-		"qr_code_hash":                order.QRCodeHash,
-		"pin_code":                    order.PinCode,
-		"payment_status":              string(order.PaymentStatus),
-		"order_status":                order.OrderStatus,
-		"escrow_message":              "Средства заморожены в безопасности. Покажите QR водителю при погрузке мешков",
-		"created_at":                  order.CreatedAt,
+		"qr_code_hash":               order.QRCodeHash,
+		"pin_code":                   order.PinCode,
+		"payment_status":             string(order.PaymentStatus),
+		"order_status":               order.OrderStatus,
+		"escrow_message":             "Средства заморожены в безопасности. Покажите QR водителю при погрузке мешков",
+		"created_at":                 order.CreatedAt,
 	}))
 }
 
@@ -265,6 +228,7 @@ func (h *JolCargoHandler) CreateBooking(c *gin.Context) {
 type DriverCheckinRequest struct {
 	QRCodeHash  string `json:"qr_code_hash"`
 	PinCode     string `json:"pin_code"`
+	TripID      string `json:"trip_id"` // сужает поиск по ПИН до одного рейса
 	BagPhotoURL string `json:"bag_photo_url"`
 }
 
@@ -285,13 +249,31 @@ func (h *JolCargoHandler) DriverCheckinQR(c *gin.Context) {
 		return
 	}
 
-	order, err := h.slotBookingRepo.CheckinQR(c.Request.Context(), lookupKey, req.BagPhotoURL)
+	tripID := uuid.Nil
+	if req.TripID != "" {
+		parsed, err := uuid.Parse(req.TripID)
+		if err != nil {
+			c.JSON(http.StatusBadRequest, dto.ErrorResponse("INVALID_TRIP_ID", "Некорректный UUID рейса"))
+			return
+		}
+		tripID = parsed
+	}
+
+	order, err := h.slotBookingRepo.CheckinQR(c.Request.Context(), lookupKey, tripID, req.BagPhotoURL)
 	if err != nil {
+		if errors.Is(err, domain.ErrAlreadyScanned) {
+			c.JSON(http.StatusConflict, dto.ErrorResponse("ALREADY_SCANNED", err.Error()))
+			return
+		}
+		if errors.Is(err, domain.ErrAmbiguousPin) {
+			c.JSON(http.StatusConflict, dto.ErrorResponse("AMBIGUOUS_PIN", err.Error()))
+			return
+		}
 		if errors.Is(err, domain.ErrBookingNotFound) {
 			c.JSON(http.StatusNotFound, dto.ErrorResponse("ORDER_NOT_FOUND", "Заказ с указанным QR-кодом или PIN не найден"))
 			return
 		}
-		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("CHECKIN_FAILED", err.Error()))
+		respondInternal(c, "CHECKIN_FAILED", err)
 		return
 	}
 
@@ -305,7 +287,7 @@ func (h *JolCargoHandler) DriverCheckinQR(c *gin.Context) {
 			"workshop_name": order.WorkshopName,
 			"slots":         order.SelectedSlotCodes,
 			"status":        "loaded_on_board",
-			"message":       "Груз на борту, застрахован ✅",
+			"message":       "Груз на борту ✅",
 			"bag_photo_url": order.BagPhotoURL,
 			"timestamp":     time.Now().UTC(),
 		},
@@ -313,7 +295,7 @@ func (h *JolCargoHandler) DriverCheckinQR(c *gin.Context) {
 
 	c.JSON(http.StatusOK, dto.SuccessResponse(map[string]interface{}{
 		"status":        "success",
-		"message":       "Груз на борту, застрахован ✅",
+		"message":       "Груз на борту ✅",
 		"booking_id":    order.ID,
 		"workshop_name": order.WorkshopName,
 		"order_status":  order.OrderStatus,
@@ -344,7 +326,19 @@ func (h *JolCargoHandler) DriverCompleteTrip(c *gin.Context) {
 
 	totalPool, driverPayout, err := h.slotBookingRepo.CompleteTripAndReleaseEscrow(c.Request.Context(), tripUUID)
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, dto.ErrorResponse("COMPLETE_TRIP_FAILED", err.Error()))
+		if errors.Is(err, domain.ErrTripNotFound) {
+			c.JSON(http.StatusNotFound, dto.ErrorResponse("TRIP_NOT_FOUND", err.Error()))
+			return
+		}
+		if errors.Is(err, domain.ErrTripAlreadyClosed) {
+			c.JSON(http.StatusConflict, dto.ErrorResponse("TRIP_ALREADY_COMPLETED", err.Error()))
+			return
+		}
+		if errors.Is(err, domain.ErrNothingLoaded) {
+			c.JSON(http.StatusConflict, dto.ErrorResponse("NOTHING_LOADED", err.Error()))
+			return
+		}
+		respondInternal(c, "COMPLETE_TRIP_FAILED", err)
 		return
 	}
 

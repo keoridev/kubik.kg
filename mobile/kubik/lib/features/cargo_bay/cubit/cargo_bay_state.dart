@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:equatable/equatable.dart';
 import 'package:kubik/features/cargo_bay/models/cargo_slot.dart';
 import 'package:kubik/features/cargo_bay/models/cargo_unit_type.dart';
@@ -64,20 +66,18 @@ class CargoBayState extends Equatable {
   // Dynamic pricing calculation:
   // 1st slot: full base price (450)
   // 2nd slot: base price - 50 som (400)
-  // 3rd slot: base price - 100 som (350)
+  // 3rd slot: base price - 100 som, 4th: -150 ... but never below 300 som
+  // Slots are priced in A1..C2 order, exactly like SlotBookingService.CalculatePrice on the server
   // Optional driver loading assistance (+150 som)
   int get totalCalculatedPriceSom {
     if (selectedSlotIds.isEmpty) return 0;
 
     int total = 0;
-    for (int i = 0; i < selectedSlotIds.length; i++) {
-      final slotId = selectedSlotIds[i];
+    final orderedIds = [...selectedSlotIds]..sort();
+    for (int i = 0; i < orderedIds.length; i++) {
+      final slotId = orderedIds[i];
       final slot = slots.firstWhere((s) => s.id == slotId, orElse: () => slots.first);
-      int discount = 0;
-      if (i == 1) discount = 50;
-      if (i >= 2) discount = 100;
-
-      final price = (slot.basePriceSom - discount).clamp(200, 1000);
+      final price = max(300, slot.basePriceSom - i * 50);
       total += price;
     }
     if (driverAssistance) {

@@ -31,10 +31,6 @@ type TripDetails struct {
 	Slots []domain.CargoSlot `json:"slots"`
 }
 
-func (s *TripService) ListLiveTrips(ctx context.Context, district string, hubID string) ([]domain.BatchTrip, error) {
-	return s.tripRepo.ListLive(ctx, district, hubID)
-}
-
 func (s *TripService) GetTripWithSlots(ctx context.Context, tripID string) (*TripDetails, error) {
 	trip, err := s.tripRepo.GetByID(ctx, tripID)
 	if err != nil {

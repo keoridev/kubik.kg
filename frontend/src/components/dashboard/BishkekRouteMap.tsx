@@ -35,7 +35,8 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
 
     const x = ((lng - minLng) / (maxLng - minLng)) * 740 + 30;
     const y = 390 - ((lat - minLat) / (maxLat - minLat)) * 340;
-    return { x: Math.round(x), y: Math.round(y) };
+    // Дордой севернее границы схемы: прижимаем точку к краю, а не теряем за кадром
+    return { x: Math.min(700, Math.max(80, Math.round(x))), y: Math.min(385, Math.max(40, Math.round(y))) };
   };
 
   const stopPoints = trip.waypoints.map((w) => ({
@@ -43,8 +44,8 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
     svg: toSvgCoords(w.lat, w.lng),
   }));
 
-  // Hub destination coord (Wildberries Abakanskaya 121)
-  const hubCoords = toSvgCoords(42.887, 74.532);
+  const hubCoords = toSvgCoords(trip.hubLocation.lat, trip.hubLocation.lng);
+  const isWb = trip.hubId === 'wb_abakanskaya';
 
   const allPathPoints = [
     ...stopPoints.map((s) => s.svg),
@@ -56,7 +57,7 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
   }, '');
 
   const getTruckPosition = (t: number) => {
-    if (allPathPoints.length < 2) return { x: 400, y: 200, angle: 0 };
+    if (allPathPoints.length < 2) return { ...hubCoords, angle: 0 };
     const totalSegments = allPathPoints.length - 1;
     const segFloat = t * totalSegments;
     const segIndex = Math.min(Math.floor(segFloat), totalSegments - 1);
@@ -274,7 +275,7 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
           <g transform={`translate(${hubCoords.x}, ${hubCoords.y})`}>
             <circle r="12" fill="#2563EB" stroke="#FFFFFF" strokeWidth="2.5" />
             <text y="3.5" fill="#FFFFFF" fontSize="9" fontWeight="bold" textAnchor="middle">
-              WB
+              {isWb ? 'WB' : 'Х'}
             </text>
             <rect
               x="-75"
@@ -287,7 +288,7 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
               strokeWidth="1"
             />
             <text x="0" y="-18" fill="#0F172A" fontSize="8.5" fontWeight="bold" textAnchor="middle">
-              СЦ WB Абаканская, 121
+              {isWb ? 'СЦ WB Абаканская, 121' : trip.destinationHub.split(',')[0]}
             </text>
           </g>
 
@@ -317,7 +318,7 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-slate-900 shrink-0"></span>
-            <span>СЦ WB</span>
+            <span>Porter</span>
           </div>
         </div>
       </div>
@@ -330,17 +331,20 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
             <span>Точки сбора груза (LIFO)</span>
           </h4>
           <span className="text-[11px] text-slate-400 font-medium">
-            {trip.waypoints.length} точки сбора
+            Точек: {trip.waypoints.length}
           </span>
         </div>
 
+        {trip.waypoints.length === 0 && (
+          <p className="text-xs text-slate-500">Броней пока нет. Найдите груз через подбор вверху страницы.</p>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {trip.waypoints.map((stop, idx) => {
             const isLoaded = stop.status === 'loaded';
             const lifoLocation =
-              idx === 0
+              stop.slotsBooked[0]?.startsWith('A')
                 ? 'У кабины'
-                : idx === trip.waypoints.length - 1
+                : stop.slotsBooked[0]?.startsWith('C')
                   ? 'У дверей (LIFO)'
                   : 'Центр';
 
@@ -372,10 +376,6 @@ export const BishkekRouteMap: React.FC<BishkekRouteMapProps> = ({
                     {stop.address}
                   </div>
                 </div>
-
-
-
-
 
 
                 <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 text-[11px] min-h-[32px]">

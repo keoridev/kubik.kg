@@ -1,86 +1,211 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AppLayout } from './components/layout/AppLayout';
 import type { SidebarTab } from './components/layout/Sidebar';
+import { JolMatchPanel } from './components/dashboard/JolMatchPanel';
 import { KpiSummaryRow } from './components/dashboard/KpiSummaryRow';
 import { LiveDispatchCenter } from './components/dashboard/LiveDispatchCenter';
 import { PorterXrayBay } from './components/dashboard/PorterXrayBay';
+import type { PhoneOrder } from './components/dashboard/PorterXrayBay';
 import { EscrowFinancePanel } from './components/dashboard/EscrowFinancePanel';
 import { PartnersView } from './components/views/PartnersView';
 import { FulfillmentWarehouseView } from './components/views/FulfillmentWarehouseView';
 import { WbPassModal } from './components/dashboard/WbPassModal';
-import { 
-  mockBatchTrips, 
-  mockEscrowTransactions, 
+import {
+  mockBatchTrips,
+  mockEscrowTransactions,
   mockDispatcherKpi,
-  mockWarehouseArrivals 
+  mockWarehouseArrivals,
 } from './data/mockBishkekData';
-import type { 
-  CargoSlot, 
-  BatchTrip, 
-  EscrowTransaction, 
+import type {
+  BatchTrip,
+  BookingTicket,
+  CargoSlot,
   DispatcherKpiData,
-  WarehouseArrivalPorter,
+  EscrowTransaction,
+  MatchOffer,
+  MatchQuery,
+  PickupZone,
   SlotCode,
-  WaypointStop
+  WarehouseArrivalPorter,
+  WaypointStop,
 } from './types/jolcargo';
-import { apiClient } from './services/apiClient';
-import { wsClient } from './services/wsClient';
+import { apiClient, tripLabel } from './services/apiClient';
+import { subscribeToTrips } from './services/wsClient';
+import { DEMO_ZONES, PER_SLOT, demoMatch, priceFor, randomPin } from './services/demoMatch';
 import { Zap, CheckCircle2 } from 'lucide-react';
+
+/** Показатели по открытым рейсам: считаем из данных сервера, а не рисуем примеры */
+function kpiFromTrips(trips: BatchTrip[]): DispatcherKpiData {
+  const occupied = trips.map((t) => t.slots.filter((s) => s.status !== 'available').length);
+  const avgSlots = trips.length ? occupied.reduce((a, b) => a + b, 0) / trips.length : 0;
+  const sum = (pick: (t: BatchTrip) => number) => trips.reduce((total, t) => total + pick(t), 0);
+  return {
+    todayGmvSom: sum((t) => t.totalCollectedSom),
+    netFeeSom: sum((t) => t.platformFeeSom),
+    takeRatePercent: 15,
+    avgOccupancyPercent: Math.round((avgSlots / 6) * 100),
+    avgSlotsOccupied: Math.round(avgSlots * 10) / 10,
+    workshopsSavedTodaySom: sum((t) => Math.max(0, t.waypoints.length * t.fullTruckPriceSom - t.totalCollectedSom)),
+  };
+}
+
+const matchesSearch = (trip: BatchTrip, query: string) =>
+  [tripLabel(trip.id), trip.corridorName, trip.destinationHub, trip.driverName, trip.truckPlate, ...trip.slots.map((s) => s.occupiedByWorkshop ?? '')]
+    .join(' ')
+    .toLowerCase()
+    .includes(query.trim().toLowerCase());
 
 export function App() {
   const [activeTab, setActiveTab] = useState<SidebarTab>('trips');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  
+
   // Data states
+  const [isLive, setIsLive] = useState<boolean>(false);
   const [trips, setTrips] = useState<BatchTrip[]>(mockBatchTrips);
   const [transactions, setTransactions] = useState<EscrowTransaction[]>(mockEscrowTransactions);
-  const [kpi, setKpi] = useState<DispatcherKpiData>(mockDispatcherKpi);
+  const [demoKpi, setKpi] = useState<DispatcherKpiData>(mockDispatcherKpi);
+  const [zones, setZones] = useState<PickupZone[]>(DEMO_ZONES);
   const [arrivals] = useState<WarehouseArrivalPorter[]>(mockWarehouseArrivals);
   const [selectedTripId, setSelectedTripId] = useState<string>('BATCH-402');
 
   // Modals state
   const [previewPhotoUrl, setPreviewPhotoUrl] = useState<string | null>(null);
   const [wbPassStop, setWbPassStop] = useState<WaypointStop | null>(null);
-
-  // Subtle clean notification toast (replaces black websocket banner)
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((current) => (current === msg ? null : current));
     }, 4000);
-  };
+  }, []);
 
-  // Active selected trip
-  const currentTrip = trips.find((t) => t.id === selectedTripId) || trips[0];
+  const refresh = useCallback(async () => {
+    const snapshot = await apiClient.getSnapshot();
+    setTrips(snapshot.trips);
+    setTransactions(snapshot.transactions);
+  }, []);
 
-  // Try auto-connecting to backend on startup
+  const visibleTrips = trips.filter((t) => matchesSearch(t, searchQuery));
+  const currentTrip: BatchTrip | undefined = trips.find((t) => t.id === selectedTripId) ?? trips[0];
+  const kpi = isLive ? kpiFromTrips(trips) : demoKpi;
+
+  // Сервер доступен — живой режим с событиями, нет — демо на примерах
   useEffect(() => {
-    let isMounted = true;
-    apiClient.checkHealth().then((isHealthy) => {
-      if (isHealthy && isMounted) {
-        apiClient.getTrips().then((res) => {
-          if (!res.isFallback && isMounted) {
-            setTrips(res.data);
-          }
-        });
-      }
-    });
+    let cancelled = false;
+    let unsubscribe = () => {};
 
-    wsClient.connect(selectedTripId);
-    const unsubscribe = wsClient.subscribe((msg) => {
-      if (msg.message && isMounted) {
-        showToast(msg.message);
+    const connect = async () => {
+      if (!(await apiClient.checkHealth()) || cancelled) return;
+      try {
+        await refresh();
+        const liveZones = await apiClient.getPickupZones();
+        if (cancelled) return;
+        setZones(liveZones);
+        setIsLive(true);
+        unsubscribe = subscribeToTrips((message) => {
+          refresh().catch(() => showToast('Не удалось обновить рейсы. Показаны прежние данные.'));
+          if (message) showToast(message);
+        });
+      } catch (e) {
+        console.error('Живой режим не запустился', e);
+        if (!cancelled) {
+          setTrips(mockBatchTrips);
+          setTransactions(mockEscrowTransactions);
+        }
       }
-    });
+    };
+    void connect();
 
     return () => {
-      isMounted = false;
+      cancelled = true;
       unsubscribe();
-      wsClient.disconnect();
     };
-  }, [selectedTripId]);
+  }, [refresh, showToast]);
+
+  /** Демо-бронь: меняет только состояние страницы */
+  const bookDemo = (
+    tripId: string,
+    codes: SlotCode[],
+    order: PhoneOrder,
+  ): BookingTicket => {
+    const pin = randomPin();
+    const trip = trips.find((t) => t.id === tripId)!;
+    const price = priceFor(trip.slots.filter((s) => codes.includes(s.slotCode)));
+    const payout = Math.round(price * 0.85);
+
+    setTrips((prev) =>
+      prev.map((t) => {
+        if (t.id !== tripId) return t;
+        let left = order.unitsCount;
+        return {
+          ...t,
+          totalCollectedSom: t.totalCollectedSom + price,
+          driverPayoutSom: t.driverPayoutSom + payout,
+          platformFeeSom: t.platformFeeSom + price - payout,
+          slots: t.slots.map((s): CargoSlot => {
+            if (!codes.includes(s.slotCode)) return s;
+            const units = Math.min(left, PER_SLOT[order.unitType]);
+            left -= units;
+            return {
+              ...s,
+              status: 'occupied',
+              occupiedByWorkshop: order.workshopName,
+              phone: order.phone,
+              unitsCount: units,
+              unitType: order.unitType,
+              escrowPin: pin,
+              qrVerified: false,
+            };
+          }),
+        };
+      }),
+    );
+    setKpi((prev) => ({
+      ...prev,
+      todayGmvSom: prev.todayGmvSom + price,
+      netFeeSom: prev.netFeeSom + price - payout,
+      workshopsSavedTodaySom: prev.workshopsSavedTodaySom + Math.max(0, trip.fullTruckPriceSom - price),
+    }));
+    setTransactions((prev) => [
+      {
+        id: `TX-${pin}`,
+        tripId,
+        workshopName: order.workshopName,
+        amountSom: price,
+        paymentMethod: 'MBank B2B',
+        status: 'escrow_held',
+        qrPinCode: pin,
+        createdAt: 'Только что',
+        cargoSummary: `Ячейки ${codes.join(', ')}`,
+      },
+      ...prev,
+    ]);
+    return { pin, totalPriceSom: price, slotCodes: codes };
+  };
+
+  const handleMatch = async (query: MatchQuery) => (isLive ? apiClient.match(query) : demoMatch(trips, query));
+
+  const handleBookOffer = async (offer: MatchOffer, query: MatchQuery, workshop: { name: string; phone: string }) => {
+    const ticket = isLive
+      ? await apiClient.book({ ...query, tripId: offer.tripId, slotCodes: offer.slotCodes, workshopName: workshop.name, phone: workshop.phone })
+      : bookDemo(offer.tripId, offer.slotCodes, { workshopName: workshop.name, phone: workshop.phone, unitsCount: query.unitsCount, unitType: query.unitType });
+    setSelectedTripId(offer.tripId);
+    return ticket;
+  };
+
+  /** Заявка, принятая диспетчером по телефону прямо в ячейку */
+  const handleAddOrder = async (slot: CargoSlot, order: PhoneOrder) => {
+    if (!currentTrip) return;
+    try {
+      const ticket = isLive
+        ? await apiClient.book({ ...order, tripId: currentTrip.id, slotCodes: [slot.slotCode] })
+        : bookDemo(currentTrip.id, [slot.slotCode], order);
+      showToast(`${order.workshopName}: место ${slot.slotCode} забронировано, ПИН ${ticket.pin}`);
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : 'Не удалось забронировать место');
+    }
+  };
 
   // Rescue Hot Drop (-30% discount on unfilled trips)
   const handleTriggerRescueHotDrop = (tripId: string) => {
@@ -136,98 +261,39 @@ export function App() {
     showToast(`Скидка -30% активирована. Цех Салкын выкупил слот в рейсе ${tripId}`);
   };
 
-  // Presentation Killer Demo: simulate incoming mobile booking
+  // Демо: заказ, пришедший из мобильного приложения
   const handleSimulateMobileOrder = () => {
-    const tripToUpdate = currentTrip;
-    const freeSlot = tripToUpdate.slots.find((s) => s.status === 'available');
-
-    if (!freeSlot) {
-      showToast(`Все 6 ячеек рейса ${tripToUpdate.id} уже заполнены`);
+    const trip = currentTrip;
+    const free = trip?.slots.find((s) => s.status === 'available');
+    if (!trip || !free) {
+      showToast(`В рейсе ${trip?.id ?? ''} нет свободных мест`);
       return;
     }
-
-    const workshopName = 'Швейный Цех Салкын (Бишкек)';
-    const updatedSlot: CargoSlot = {
-      ...freeSlot,
-      status: 'occupied',
-      occupiedByWorkshop: workshopName,
-      unitsCount: 4,
-      unitType: 'bags',
-      phone: '+996 555 881 990',
-      weightKg: 64,
-      basePriceSom: 450,
-      escrowPin: Math.floor(1000 + Math.random() * 9000).toString(),
-      qrVerified: false,
-    };
-
-    handleUpdateSlot(updatedSlot);
-
-    setKpi((prev) => ({
-      ...prev,
-      todayGmvSom: prev.todayGmvSom + 450,
-      netFeeSom: prev.netFeeSom + 75,
-      workshopsSavedTodaySom: prev.workshopsSavedTodaySom + 350,
-      avgOccupancyPercent: Math.min(100, Math.round(((tripToUpdate.slots.filter(s => s.status === 'occupied').length + 1) / 6) * 100)),
-    }));
-
-    // Add escrow transaction
-    const newTx: EscrowTransaction = {
-      id: `TX-${Date.now().toString().slice(-4)}`,
-      tripId: tripToUpdate.id,
-      workshopName,
-      amountSom: 450,
-      paymentMethod: 'MBank B2B',
-      status: 'escrow_held',
-      qrPinCode: updatedSlot.escrowPin || '5829',
-      createdAt: 'Только что',
-      cargoSummary: '4 баула женской одежды для WB',
-    };
-    setTransactions((prev) => [newTx, ...prev]);
-
-    wsClient.simulateMobileOrder(tripToUpdate.id, freeSlot.slotCode);
-    showToast(`⚡ Заказ с мобильного приложения: ${workshopName} забронировал слот ${freeSlot.slotCode} (450 сом)`);
+    const workshopName = 'Швейный цех Салкын';
+    bookDemo(trip.id, [free.slotCode], { workshopName, phone: '+996 555 881 990', unitsCount: 4, unitType: 'bags' });
+    showToast(`Заказ из приложения: ${workshopName} занял место ${free.slotCode}`);
   };
 
   // Payout API: release escrow to driver
   const handleReleasePayout = (txId: string) => {
+    if (isLive) {
+      showToast('Выплата пройдёт сама, когда водитель завершит рейс с принятым грузом');
+      return;
+    }
     setTransactions((prev) =>
       prev.map((t) =>
         t.id === txId ? { ...t, status: 'released_to_driver' } : t
       )
     );
 
-    setTrips((prev) =>
-      prev.map((t) => ({
-        ...t,
-        slots: t.slots.map((s) => ({ ...s, qrVerified: true })),
-      }))
-    );
-
     showToast(`Выплата по сделке ${txId} успешно разморожена водителю через MBank B2B`);
-  };
-
-  // Update single slot
-  const handleUpdateSlot = (updatedSlot: CargoSlot) => {
-    setTrips((prevTrips) =>
-      prevTrips.map((trip) => {
-        if (trip.id === currentTrip.id) {
-          return {
-            ...trip,
-            slots: trip.slots.map((s) =>
-              s.slotCode === updatedSlot.slotCode ? updatedSlot : s
-            ),
-          };
-        }
-        return trip;
-      })
-    );
   };
 
   // Swap / Relocate cargo between 2 slots
   const handleSwapSlots = (fromCode: SlotCode, toCode: SlotCode) => {
     setTrips((prevTrips) =>
       prevTrips.map((trip) => {
-        if (trip.id === currentTrip.id) {
+        if (trip.id === currentTrip?.id) {
           const fromSlot = trip.slots.find((s) => s.slotCode === fromCode);
           const toSlot = trip.slots.find((s) => s.slotCode === toCode);
           if (!fromSlot || !toSlot) return trip;
@@ -280,23 +346,10 @@ export function App() {
     <AppLayout
       activeTab={activeTab}
       onSelectTab={setActiveTab}
+      isLive={isLive}
       searchQuery={searchQuery}
       onSearchChange={setSearchQuery}
     >
-      {/* Toast Notification (Subtle clean SaaS banner) */}
-      {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 bg-white border border-slate-200 px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-xs text-slate-800 animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-          <span className="font-medium">{toastMessage}</span>
-          <button
-            onClick={() => setToastMessage(null)}
-            className="text-slate-400 hover:text-slate-600 ml-2"
-          >
-            ✕
-          </button>
-        </div>
-      )}
-
       {/* 1. РЕЙСЫ И КАРТА */}
       {activeTab === 'trips' && (
         <div className="space-y-6">
@@ -312,32 +365,49 @@ export function App() {
             </div>
 
             {/* Presentation Live Demo Simulator Button */}
+            {!isLive && (
             <button
               onClick={handleSimulateMobileOrder}
-              className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl shadow-xs transition-colors flex items-center gap-2 self-start sm:self-auto"
+              className="px-3.5 py-2 bg-white border border-slate-300 hover:border-slate-400 text-slate-800 font-semibold text-xs rounded-xl transition-colors flex items-center gap-2 self-start sm:self-auto"
             >
               <Zap className="w-3.5 h-3.5 fill-current" />
-              <span>Симулировать заказ с мобилки (Demo)</span>
+              <span>Показать заказ из приложения</span>
             </button>
+            )}
           </div>
+
+          <JolMatchPanel
+            zones={zones}
+            onMatch={handleMatch}
+            onBook={handleBookOffer}
+            occupiedSlots={(id) =>
+              trips.find((t) => t.id === id)?.slots.filter((s) => s.status !== 'available').map((s) => s.slotCode) ?? []
+            }
+          />
 
           <KpiSummaryRow kpi={kpi} />
 
-          <LiveDispatchCenter
-            trips={trips}
-            selectedTripId={currentTrip.id}
-            onSelectTrip={setSelectedTripId}
-            onTriggerRescueHotDrop={handleTriggerRescueHotDrop}
-            onUpdateSlot={handleUpdateSlot}
-            onSwapSlots={handleSwapSlots}
-            onPreviewPhoto={(url) => setPreviewPhotoUrl(url)}
-            onPreviewWbPass={(stop) => setWbPassStop(stop)}
-          />
+          {currentTrip ? (
+            <LiveDispatchCenter
+              trips={visibleTrips}
+              activeTrip={currentTrip}
+              onSelectTrip={setSelectedTripId}
+              onTriggerRescueHotDrop={isLive ? undefined : handleTriggerRescueHotDrop}
+              onAddOrder={handleAddOrder}
+              onSwapSlots={isLive ? undefined : handleSwapSlots}
+              onPreviewPhoto={(url) => setPreviewPhotoUrl(url)}
+              onPreviewWbPass={(stop) => setWbPassStop(stop)}
+            />
+          ) : (
+            <p className="p-8 rounded-2xl border border-dashed border-slate-300 text-slate-600">
+              Открытых рейсов сейчас нет. Новые появятся здесь автоматически.
+            </p>
+          )}
         </div>
       )}
 
       {/* 2. КУЗОВ И ПОГРУЗКА */}
-      {activeTab === 'cargo-bay' && (
+      {activeTab === 'cargo-bay' && currentTrip && (
         <div className="space-y-6">
           <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -346,7 +416,7 @@ export function App() {
                   Схема кузова Hyundai Porter II (6 мест)
                 </h2>
                 <span className="font-mono text-xs font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-700">
-                  {currentTrip.id} • {currentTrip.truckPlate}
+                  {tripLabel(currentTrip.id)} • {currentTrip.truckPlate}
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-1">
@@ -356,13 +426,13 @@ export function App() {
 
             <div className="flex items-center gap-2">
               <select
-                value={selectedTripId}
+                value={currentTrip.id}
                 onChange={(e) => setSelectedTripId(e.target.value)}
                 className="bg-slate-50 border border-slate-200 text-xs rounded-xl px-3 py-2 font-mono font-medium outline-none text-slate-800"
               >
                 {trips.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.id} ({t.driverName})
+                    {tripLabel(t.id)} ({t.driverName})
                   </option>
                 ))}
               </select>
@@ -370,11 +440,12 @@ export function App() {
           </div>
 
           <PorterXrayBay
+            key={currentTrip.id}
             slots={currentTrip.slots}
             truckPlate={currentTrip.truckPlate}
             driverName={currentTrip.driverName}
-            onUpdateSlot={handleUpdateSlot}
-            onSwapSlots={handleSwapSlots}
+            onAddOrder={handleAddOrder}
+            onSwapSlots={isLive ? undefined : handleSwapSlots}
             onPreviewPhoto={(url) => setPreviewPhotoUrl(url)}
           />
         </div>
@@ -389,6 +460,12 @@ export function App() {
             onPreviewPhoto={(url) => setPreviewPhotoUrl(url)}
           />
         </div>
+      )}
+
+      {isLive && (activeTab === 'partners' || activeTab === 'warehouse') && (
+        <p className="rounded-xl bg-amber-100 text-amber-900 text-sm font-medium px-4 py-3">
+          Этот раздел пока показывает примеры и не связан с сервером.
+        </p>
       )}
 
       {/* 4. ЦЕХИ И ВОДИТЕЛИ */}
@@ -439,10 +516,23 @@ export function App() {
       {/* WB DIGITAL PASS MODAL */}
       <WbPassModal
         stop={wbPassStop}
-        truckPlate={currentTrip.truckPlate}
-        driverName={currentTrip.driverName}
+        truckPlate={currentTrip?.truckPlate ?? ''}
+        driverName={currentTrip?.driverName ?? ''}
         onClose={() => setWbPassStop(null)}
       />
+      {/* Toast Notification (Subtle clean SaaS banner) */}
+      {toastMessage && (
+        <div role="status" className="!mt-0 fixed bottom-6 right-6 z-50 bg-white border border-slate-200 px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-xs text-slate-800 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
+          <span className="font-medium">{toastMessage}</span>
+          <button
+            onClick={() => setToastMessage(null)}
+            className="text-slate-400 hover:text-slate-600 ml-2"
+          >
+            ✕
+          </button>
+        </div>
+      )}
     </AppLayout>
   );
 }

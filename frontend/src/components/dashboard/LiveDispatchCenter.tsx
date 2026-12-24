@@ -8,24 +8,28 @@ import {
 import type { BatchTrip, CargoSlot, SlotCode, WaypointStop } from '../../types/jolcargo';
 import { BishkekRouteMap } from './BishkekRouteMap';
 import { PorterXrayBay } from './PorterXrayBay';
+import type { PhoneOrder } from './PorterXrayBay';
+import { HUBS } from '../../services/demoMatch';
+import { tripLabel } from '../../services/apiClient';
 
 interface LiveDispatchCenterProps {
   trips: BatchTrip[];
-  selectedTripId: string;
+  activeTrip: BatchTrip;
   onSelectTrip: (id: string) => void;
-  onTriggerRescueHotDrop: (tripId: string) => void;
-  onUpdateSlot: (updatedSlot: CargoSlot) => void;
-  onSwapSlots: (fromCode: SlotCode, toCode: SlotCode) => void;
+  /** Только в демо: на сервере скидок и пересадки пока нет */
+  onTriggerRescueHotDrop?: (tripId: string) => void;
+  onAddOrder: (slot: CargoSlot, order: PhoneOrder) => Promise<void>;
+  onSwapSlots?: (fromCode: SlotCode, toCode: SlotCode) => void;
   onPreviewPhoto: (url: string) => void;
   onPreviewWbPass: (stop: WaypointStop) => void;
 }
 
 export const LiveDispatchCenter: React.FC<LiveDispatchCenterProps> = ({
   trips,
-  selectedTripId,
+  activeTrip,
   onSelectTrip,
   onTriggerRescueHotDrop,
-  onUpdateSlot,
+  onAddOrder,
   onSwapSlots,
   onPreviewPhoto,
   onPreviewWbPass,
@@ -34,26 +38,21 @@ export const LiveDispatchCenter: React.FC<LiveDispatchCenterProps> = ({
   const [activeInspectorTab, setActiveInspectorTab] = useState<'map' | 'xray'>('map');
   const [rescuingTripId, setRescuingTripId] = useState<string | null>(null);
 
-  const activeTrip = trips.find((t) => t.id === selectedTripId) || trips[0];
-
   const hubs = [
     { id: 'all', label: 'Все' },
-    { id: 'СЦ Wildberries (ул. Абаканская, 121)', label: 'СЦ WB Абаканская' },
-    { id: 'Рынок Дордой', label: 'Дордой' },
-    { id: 'Рынок Мадина', label: 'Мадина' },
-    { id: 'Фулфилмент', label: 'Фулфилмент' },
+    ...HUBS,
   ];
 
   const filteredTrips = trips.filter((t) => {
     if (hubFilter === 'all') return true;
-    return t.destinationHub === hubFilter;
+    return t.hubId === hubFilter;
   });
 
   const handleRescueClick = (e: React.MouseEvent, tripId: string) => {
     e.stopPropagation();
     setRescuingTripId(tripId);
     setTimeout(() => {
-      onTriggerRescueHotDrop(tripId);
+      onTriggerRescueHotDrop?.(tripId);
       setRescuingTripId(null);
     }, 1200);
   };
@@ -95,6 +94,11 @@ export const LiveDispatchCenter: React.FC<LiveDispatchCenterProps> = ({
 
         {/* Trips List Cards */}
         <div className="space-y-3">
+          {filteredTrips.length === 0 && (
+            <p className="p-5 rounded-2xl border border-dashed border-slate-300 text-sm text-slate-500">
+              Рейсов не нашлось. Измените поиск или выберите другой хаб.
+            </p>
+          )}
           {filteredTrips.map((trip) => {
             const isSelected = trip.id === activeTrip.id;
             const occupiedCount = trip.slots.filter((s) => s.status !== 'available').length;
@@ -116,7 +120,7 @@ export const LiveDispatchCenter: React.FC<LiveDispatchCenterProps> = ({
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs font-bold text-slate-900">
-                      {trip.id}
+                      {tripLabel(trip.id)}
                     </span>
                     <span className="text-slate-300">•</span>
                     <span className="text-xs font-semibold text-slate-800">
@@ -146,7 +150,7 @@ export const LiveDispatchCenter: React.FC<LiveDispatchCenterProps> = ({
                       Занято {occupiedCount} из 6 мест
                     </span>
                     <span className="text-slate-400">
-                      Выезд в {trip.departureTime}
+                      {trip.minutesToDeparture < 0 ? 'Выехал в' : 'Выезд в'} {trip.departureTime}
                     </span>
                   </div>
                   <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
@@ -168,7 +172,7 @@ export const LiveDispatchCenter: React.FC<LiveDispatchCenterProps> = ({
                   </div>
 
                   {/* Small Neat Button: "Сделать скидку -30%" */}
-                  {isNeedsDiscount && (
+                  {onTriggerRescueHotDrop && isNeedsDiscount && (
                     <button
                       onClick={(e) => handleRescueClick(e, trip.id)}
                       disabled={isRescuingThis}
@@ -193,7 +197,7 @@ export const LiveDispatchCenter: React.FC<LiveDispatchCenterProps> = ({
             <div className="min-w-0">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800 shrink-0">
-                  {activeTrip.id}
+                  {tripLabel(activeTrip.id)}
                 </span>
                 <h3 className="font-bold text-slate-900 text-sm truncate">
                   {activeTrip.destinationHub}
@@ -235,6 +239,7 @@ export const LiveDispatchCenter: React.FC<LiveDispatchCenterProps> = ({
           {/* TAB A: Daytime Map */}
           {activeInspectorTab === 'map' && (
             <BishkekRouteMap
+              key={activeTrip.id}
               trip={activeTrip}
               onPreviewPhoto={onPreviewPhoto}
               onPreviewWbPass={onPreviewWbPass}
@@ -244,10 +249,11 @@ export const LiveDispatchCenter: React.FC<LiveDispatchCenterProps> = ({
           {/* TAB B: Porter 6-Slot Bay */}
           {activeInspectorTab === 'xray' && (
             <PorterXrayBay
+              key={activeTrip.id}
               slots={activeTrip.slots}
               truckPlate={activeTrip.truckPlate}
               driverName={activeTrip.driverName}
-              onUpdateSlot={onUpdateSlot}
+              onAddOrder={onAddOrder}
               onSwapSlots={onSwapSlots}
               onPreviewPhoto={onPreviewPhoto}
             />
