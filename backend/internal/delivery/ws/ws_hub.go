@@ -4,23 +4,14 @@ import (
 	"log/slog"
 	"net/http"
 	"time"
-
-	"github.com/gorilla/websocket"
 )
-
-var tripUpgrader = websocket.Upgrader{
-	ReadBufferSize:  1024,
-	WriteBufferSize: 1024,
-	CheckOrigin: func(r *http.Request) bool {
-		// Allow Flutter Web, Mobile, and local React (localhost:5173)
-		return true
-	},
-}
 
 // SlotMatrixPayload — JSON с обновленной матрицей слотов A1–C2 для Flutter и React
 type SlotMatrixPayload struct {
 	Event         string      `json:"event"` // "SLOT_MATRIX_UPDATED", "SLOT_OCCUPIED", "CARGO_LOADED"
 	TripID        string      `json:"trip_id"`
+	WorkshopName  string      `json:"workshop_name,omitempty"`
+	BookedSlots   []string    `json:"booked_slots,omitempty"`
 	OccupiedCount int         `json:"occupied_count"`
 	TotalCount    int         `json:"total_count"`
 	Progress      string      `json:"progress"` // e.g. "4/6"
@@ -30,7 +21,11 @@ type SlotMatrixPayload struct {
 
 // ServeTripWS handles the GET /ws/trips/:id connection
 func ServeTripWS(hub *Hub, w http.ResponseWriter, r *http.Request, tripID string) {
-	conn, err := tripUpgrader.Upgrade(w, r, nil)
+	if tripID == "" {
+		tripID = "all"
+	}
+
+	conn, err := upgrader.Upgrade(w, r, nil)
 	if err != nil {
 		slog.Error("websocket upgrade failed", "error", err, "trip_id", tripID)
 		return

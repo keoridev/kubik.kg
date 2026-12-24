@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kubik/core/network/api_client.dart';
 import 'package:kubik/core/theme/app_colors.dart';
 import 'package:kubik/features/cargo_bay/data/cargo_bay_repository.dart';
+import 'package:kubik/features/corridors/cubit/corridors_cubit.dart';
 import 'package:kubik/features/corridors/models/batch_trip.dart';
 import 'package:kubik/features/cargo_bay/cubit/cargo_bay_cubit.dart';
 import 'package:kubik/features/cargo_bay/cubit/cargo_bay_state.dart';
@@ -35,22 +37,37 @@ class CargoBayScreen extends StatelessWidget {
       totalAmountSom: state.totalCalculatedPriceSom,
       slotsCount: state.selectedSlotsCount,
       onPaymentCompleted: () async {
+        final cubit = context.read<CargoBayCubit>();
+        final messenger = ScaffoldMessenger.of(context);
         CargoBayRepository? repo;
         try {
           repo = context.read<CargoBayRepository>();
         } catch (_) {}
 
+        Map<String, dynamic>? order;
         if (repo != null) {
           try {
-            await repo.submitBooking(
+            order = await repo.submitBooking(
               tripId: state.batchTrip.id,
               slotCodes: state.selectedSlotIds,
               unitType: state.unitType.name,
-              unitsCount: state.selectedSlotsCount * state.unitType.unitsPerSlot,
+              unitsCount: state.cargoCount,
               workshopName: 'Швейный цех "Айпери"',
             );
           } catch (e) {
-            debugPrint('Booking submit notice: $e');
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  e is ApiException
+                      ? 'Место не забронировано. ${e.message}'
+                      : 'Место не забронировано: нет связи с сервером. Попробуйте ещё раз.',
+                ),
+                backgroundColor: Colors.redAccent,
+              ),
+            );
+            // Показываем актуальную занятость: место могли занять секунду назад
+            if (!cubit.isClosed) await cubit.loadSlots();
+            return;
           }
         }
 
@@ -60,8 +77,16 @@ class CargoBayScreen extends StatelessWidget {
             extra: {
               'batchTrip': state.batchTrip,
               'bookedSlots': state.selectedSlotIds,
-              'paidAmountSom': state.totalCalculatedPriceSom,
-              'savedSom': state.savedSom,
+              // Цена с сервера важнее локального расчёта
+              'paidAmountSom': (order?['total_price_som'] as num?)?.toInt() ??
+                  state.totalCalculatedPriceSom,
+              'savedSom':
+                  (order?['saved_som'] as num?)?.toInt() ?? state.savedSom,
+              if (order != null) ...{
+                'pinCode': order['pin_code']?.toString(),
+                'qrCodeHash': order['qr_code_hash']?.toString(),
+                'isDemo': order['is_mock'] == true,
+              },
             },
           );
         }
@@ -76,8 +101,16 @@ class CargoBayScreen extends StatelessWidget {
       repo = context.read<CargoBayRepository>();
     } catch (_) {}
 
+    // Вкладка «Кузов» открывается без рейса: берем первый из загруженных, а не демо-номер
+    BatchTrip? trip = batchTrip;
+    if (trip == null) {
+      try {
+        trip = context.read<CorridorsCubit>().state.liveBatches.firstOrNull;
+      } catch (_) {}
+    }
+
     return BlocProvider(
-      create: (_) => CargoBayCubit(batchTrip, repo),
+      create: (_) => CargoBayCubit(trip, repo),
       child: BlocBuilder<CargoBayCubit, CargoBayState>(
         builder: (context, state) {
           final cubit = context.read<CargoBayCubit>();

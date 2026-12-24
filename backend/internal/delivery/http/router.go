@@ -9,11 +9,13 @@ import (
 )
 
 type RouterConfig struct {
-	TripHandler      *TripHandler
-	BookingHandler   *BookingHandler
-	DriverHandler    *DriverHandler
-	JolCargoHandler  *JolCargoHandler
-	WSHub            *ws.Hub
+	TripHandler     *TripHandler
+	BookingHandler  *BookingHandler
+	DriverHandler   *DriverHandler
+	JolCargoHandler *JolCargoHandler
+	MatchHandler    *MatchHandler
+	WSHub           *ws.Hub
+	AllowedOrigins  string
 }
 
 func NewRouter(cfg RouterConfig) *gin.Engine {
@@ -22,7 +24,7 @@ func NewRouter(cfg RouterConfig) *gin.Engine {
 
 	r.Use(RecoveryMiddleware())
 	r.Use(LoggerMiddleware())
-	r.Use(CORSMiddleware())
+	r.Use(CORSMiddleware(cfg.AllowedOrigins))
 
 	// Health check
 	r.GET("/health", func(c *gin.Context) {
@@ -47,63 +49,27 @@ func NewRouter(cfg RouterConfig) *gin.Engine {
 
 	api := r.Group("/api/v1")
 	{
-		// 1. GET /api/v1/corridors — популярные хабы и активные коридоры Бишкека
-		if cfg.JolCargoHandler != nil {
-			api.GET("/corridors", cfg.JolCargoHandler.ListCorridors)
-		}
+		api.GET("/corridors", cfg.JolCargoHandler.ListCorridors)
+		api.GET("/destinations", cfg.TripHandler.ListDestinations)
+		api.GET("/pickup-zones", cfg.TripHandler.ListPickupZones)
 
-		// 2. GET /api/v1/trips?hub=wb_abakanskaya — собирающиеся рейсы с прогрессом
-		if cfg.JolCargoHandler != nil {
-			api.GET("/trips", cfg.JolCargoHandler.ListTrips)
-			// 3. GET /api/v1/trips/:id/slots — детальная схема 6 слотов кузова Портера
-			api.GET("/trips/:id/slots", cfg.JolCargoHandler.GetTripSlots)
-		} else {
-			api.GET("/trips", cfg.TripHandler.ListLiveTrips)
-			api.GET("/trips/:id", cfg.TripHandler.GetTripDetails)
-		}
+		api.GET("/trips", cfg.JolCargoHandler.ListTrips) // ?hub=wb_abakanskaya
+		api.GET("/trips/:id/slots", cfg.JolCargoHandler.GetTripSlots)
+		api.GET("/trips/:id/details", cfg.TripHandler.GetTripDetails)
+		api.GET("/trips/:id/route", cfg.MatchHandler.GetTripRoute)
 
-		// Legacy trip details if requested by ID
-		if cfg.TripHandler != nil {
-			api.GET("/trips/:id/details", cfg.TripHandler.GetTripDetails)
-		}
+		// JolMatch: груз + адрес + хаб -> лучшие попутные рейсы с готовыми ячейками
+		api.POST("/match", cfg.MatchHandler.Match)
 
-		// Bishkek Hubs and Pickup Zones
-		if cfg.TripHandler != nil {
-			api.GET("/destinations", cfg.TripHandler.ListDestinations)
-			api.GET("/pickup-zones", cfg.TripHandler.ListPickupZones)
-		}
+		api.POST("/bookings", cfg.JolCargoHandler.CreateBooking)
+		api.POST("/slots/book", cfg.BookingHandler.BookSlotsDirect)
+		api.GET("/bookings/:id", cfg.BookingHandler.GetBooking)
 
-		// 4. POST /api/v1/bookings — бронирование выбранных слотов
-		if cfg.JolCargoHandler != nil {
-			api.POST("/bookings", cfg.JolCargoHandler.CreateBooking)
-		} else {
-			api.POST("/bookings", cfg.BookingHandler.CreateBooking)
-		}
-
-		// Direct booking route
-		if cfg.BookingHandler != nil {
-			api.POST("/slots/book", cfg.BookingHandler.BookSlotsDirect)
-			api.GET("/bookings/:id", cfg.BookingHandler.GetBooking)
-		}
-
-		// Driver Mode endpoints
 		driver := api.Group("/driver")
-		{
-			// 5. POST /api/v1/driver/checkin-qr — приемка мешков по QR/PIN
-			if cfg.JolCargoHandler != nil {
-				driver.POST("/checkin-qr", cfg.JolCargoHandler.DriverCheckinQR)
-			}
-
-			// 6. POST /api/v1/driver/complete-trip — завершение рейса на складе WB / Дордой
-			if cfg.JolCargoHandler != nil {
-				driver.POST("/complete-trip", cfg.JolCargoHandler.DriverCompleteTrip)
-			}
-
-			if cfg.DriverHandler != nil {
-				driver.POST("/scan", cfg.DriverHandler.ScanQR)
-				driver.GET("/trips/:id/manifest", cfg.DriverHandler.GetTripManifest)
-			}
-		}
+		driver.POST("/checkin-qr", cfg.JolCargoHandler.DriverCheckinQR)
+		driver.POST("/complete-trip", cfg.JolCargoHandler.DriverCompleteTrip)
+		driver.POST("/scan", cfg.DriverHandler.ScanQR)
+		driver.GET("/trips/:id/manifest", cfg.DriverHandler.GetTripManifest)
 	}
 
 	return r

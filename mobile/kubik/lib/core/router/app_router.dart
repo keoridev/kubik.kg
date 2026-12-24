@@ -92,6 +92,10 @@ class AppRouter {
             bookedSlots: data['bookedSlots'] as List<String>,
             paidAmountSom: data['paidAmountSom'] as int,
             savedSom: data['savedSom'] as int,
+            pinCode: data['pinCode'] as String? ??
+                (data['isDemo'] == false ? 'нет' : '4829'),
+            qrCodeHash: data['qrCodeHash'] as String?,
+            isDemo: data['isDemo'] as bool? ?? true,
           );
         },
       ),

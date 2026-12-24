@@ -19,171 +19,76 @@ func NewBookingRepository(pool *pgxpool.Pool) *BookingRepository {
 	return &BookingRepository{pool: pool}
 }
 
-func (r *BookingRepository) Create(ctx context.Context, tx pgx.Tx, b *domain.Booking) error {
-	query := `
-		INSERT INTO bookings (
-			id, trip_id, workshop_name, contact_phone, pickup_address, pickup_district,
-			cargo_unit_type, cargo_units_count, total_price_som, saved_som, escrow_pin,
-			payment_method, payment_status, status, created_at, updated_at
-		) VALUES (
-			$1, $2, $3, $4, $5, $6,
-			$7, $8, $9, $10, $11,
-			$12, $13, $14, $15, $16
-		)
-	`
-	_, err := tx.Exec(
-		ctx,
-		query,
-		b.ID,
-		b.TripID,
-		b.WorkshopName,
-		b.ContactPhone,
-		b.PickupAddress,
-		b.PickupDistrict,
-		b.CargoUnitType,
-		b.CargoUnitsCount,
-		b.TotalPriceSom,
-		b.SavedSom,
-		b.EscrowPin,
-		b.PaymentMethod,
-		b.PaymentStatus,
-		b.Status,
-		b.CreatedAt,
-		b.UpdatedAt,
+// bookingSelect читает booking_orders — единственную таблицу заказов — в формате кабинета водителя
+const bookingSelect = `
+	SELECT id, trip_id, workshop_name, contact_phone, pickup_address,
+	       unit_type, units_count, selected_slot_codes, total_price_som, saved_som, pin_code,
+	       payment_status,
+	       CASE order_status WHEN 'booked' THEN 'confirmed' WHEN 'loaded_on_board' THEN 'loaded' ELSE order_status END,
+	       loaded_at, bag_photo_url, created_at
+	FROM booking_orders
+`
+
+func scanBooking(row pgx.Row) (*domain.Booking, error) {
+	var b domain.Booking
+	err := row.Scan(
+		&b.ID, &b.TripID, &b.WorkshopName, &b.ContactPhone, &b.PickupAddress,
+		&b.CargoUnitType, &b.CargoUnitsCount, &b.BookedSlotCodes, &b.TotalPriceSom, &b.SavedSom, &b.EscrowPin,
+		&b.PaymentStatus, &b.Status, &b.DriverScannedAt, &b.CargoPhotoURL, &b.CreatedAt,
 	)
-	if err != nil {
-		return fmt.Errorf("failed to insert booking: %w", err)
-	}
-	return nil
+	return &b, err
 }
 
 func (r *BookingRepository) GetByID(ctx context.Context, id uuid.UUID) (*domain.Booking, error) {
-	query := `
-		SELECT 
-			b.id, b.trip_id, b.workshop_name, b.contact_phone, b.pickup_address, b.pickup_district,
-			b.cargo_unit_type, b.cargo_units_count, b.total_price_som, b.saved_som, b.escrow_pin,
-			b.payment_method, b.payment_status, b.status, b.driver_scanned_at, b.cargo_photo_url,
-			b.created_at, b.updated_at,
-			COALESCE(ARRAY_AGG(s.slot_code) FILTER (WHERE s.slot_code IS NOT NULL), '{}') AS slot_codes
-		FROM bookings b
-		LEFT JOIN cargo_slots s ON s.booking_id = b.id
-		WHERE b.id = $1
-		GROUP BY b.id
-	`
-	var b domain.Booking
-	err := r.pool.QueryRow(ctx, query, id).Scan(
-		&b.ID,
-		&b.TripID,
-		&b.WorkshopName,
-		&b.ContactPhone,
-		&b.PickupAddress,
-		&b.PickupDistrict,
-		&b.CargoUnitType,
-		&b.CargoUnitsCount,
-		&b.TotalPriceSom,
-		&b.SavedSom,
-		&b.EscrowPin,
-		&b.PaymentMethod,
-		&b.PaymentStatus,
-		&b.Status,
-		&b.DriverScannedAt,
-		&b.CargoPhotoURL,
-		&b.CreatedAt,
-		&b.UpdatedAt,
-		&b.BookedSlotCodes,
-	)
+	b, err := scanBooking(r.pool.QueryRow(ctx, bookingSelect+" WHERE id = $1", id))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, domain.ErrBookingNotFound
+	}
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, domain.ErrBookingNotFound
-		}
 		return nil, fmt.Errorf("failed to get booking: %w", err)
 	}
-
-	return &b, nil
+	return b, nil
 }
 
 func (r *BookingRepository) VerifyPinAndMarkLoaded(ctx context.Context, bookingID uuid.UUID, pin string, photoURL string) (*domain.Booking, error) {
-	// First check pin and status
 	existing, err := r.GetByID(ctx, bookingID)
 	if err != nil {
 		return nil, err
 	}
-
 	if existing.EscrowPin != pin {
 		return nil, domain.ErrInvalidPin
 	}
 
-	if existing.Status == domain.BookingStatusLoaded || existing.DriverScannedAt != nil {
-		return nil, domain.ErrAlreadyScanned
-	}
-
-	query := `
-		UPDATE bookings
-		SET status = 'loaded',
-		    driver_scanned_at = NOW(),
-		    cargo_photo_url = $1,
-		    updated_at = NOW()
-		WHERE id = $2 AND escrow_pin = $3
-		RETURNING driver_scanned_at, status
-	`
-	err = r.pool.QueryRow(ctx, query, photoURL, bookingID, pin).Scan(&existing.DriverScannedAt, &existing.Status)
+	// Условие по статусу делает приемку атомарной: второй параллельный скан не пройдет
+	tag, err := r.pool.Exec(ctx, `
+		UPDATE booking_orders
+		SET order_status = 'loaded_on_board', loaded_at = NOW(),
+		    bag_photo_url = COALESCE(NULLIF($2, ''), bag_photo_url)
+		WHERE id = $1 AND order_status = 'booked'
+	`, bookingID, photoURL)
 	if err != nil {
 		return nil, fmt.Errorf("failed to update booking loaded status: %w", err)
 	}
-
-	existing.CargoPhotoURL = &photoURL
-	return existing, nil
+	if tag.RowsAffected() == 0 {
+		return nil, domain.ErrAlreadyScanned
+	}
+	return r.GetByID(ctx, bookingID)
 }
 
 func (r *BookingRepository) ListByTripID(ctx context.Context, tripID string) ([]domain.Booking, error) {
-	query := `
-		SELECT 
-			b.id, b.trip_id, b.workshop_name, b.contact_phone, b.pickup_address, b.pickup_district,
-			b.cargo_unit_type, b.cargo_units_count, b.total_price_som, b.saved_som, b.escrow_pin,
-			b.payment_method, b.payment_status, b.status, b.driver_scanned_at, b.cargo_photo_url,
-			b.created_at, b.updated_at,
-			COALESCE(ARRAY_AGG(s.slot_code) FILTER (WHERE s.slot_code IS NOT NULL), '{}') AS slot_codes
-		FROM bookings b
-		LEFT JOIN cargo_slots s ON s.booking_id = b.id
-		WHERE b.trip_id = $1
-		GROUP BY b.id
-		ORDER BY b.created_at ASC
-	`
-	rows, err := r.pool.Query(ctx, query, tripID)
+	rows, err := r.pool.Query(ctx, bookingSelect+" WHERE trip_id = $1 ORDER BY created_at", tripID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query trip bookings: %w", err)
 	}
 	defer rows.Close()
 
-	var bookings []domain.Booking
+	bookings := []domain.Booking{}
 	for rows.Next() {
-		var b domain.Booking
-		err := rows.Scan(
-			&b.ID,
-			&b.TripID,
-			&b.WorkshopName,
-			&b.ContactPhone,
-			&b.PickupAddress,
-			&b.PickupDistrict,
-			&b.CargoUnitType,
-			&b.CargoUnitsCount,
-			&b.TotalPriceSom,
-			&b.SavedSom,
-			&b.EscrowPin,
-			&b.PaymentMethod,
-			&b.PaymentStatus,
-			&b.Status,
-			&b.DriverScannedAt,
-			&b.CargoPhotoURL,
-			&b.CreatedAt,
-			&b.UpdatedAt,
-			&b.BookedSlotCodes,
-		)
+		b, err := scanBooking(rows)
 		if err != nil {
 			return nil, fmt.Errorf("failed to scan trip booking: %w", err)
 		}
-		bookings = append(bookings, b)
+		bookings = append(bookings, *b)
 	}
-
-	return bookings, nil
+	return bookings, rows.Err()
 }

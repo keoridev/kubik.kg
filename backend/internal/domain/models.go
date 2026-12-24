@@ -28,6 +28,7 @@ const (
 	PaymentStatusPendingELQR      PaymentStatus = "pending_elqr"
 	PaymentStatusEscrowHeld       PaymentStatus = "escrow_held"
 	PaymentStatusReleasedToDriver PaymentStatus = "released_to_driver"
+	PaymentStatusRefunded         PaymentStatus = "refunded"
 )
 
 type CargoUnitType string
@@ -38,20 +39,30 @@ const (
 	CargoUnitRolls CargoUnitType = "rolls" // Рулоны ткани (до 10 рулонов на слот)
 )
 
-func (c CargoUnitType) IsValid() bool {
+// MaxPerSlot — сколько единиц тары помещается в одну ячейку (0 — неизвестная тара)
+func (c CargoUnitType) MaxPerSlot() int {
 	switch c {
-	case CargoUnitBags, CargoUnitBoxes, CargoUnitRolls:
-		return true
+	case CargoUnitBags:
+		return 4
+	case CargoUnitBoxes:
+		return 6
+	case CargoUnitRolls:
+		return 10
 	default:
-		return false
+		return 0
 	}
 }
+
+func (c CargoUnitType) IsValid() bool { return c.MaxPerSlot() > 0 }
 
 // BatchTrip — Сборный рейс Hyundai Porter по коридорам Бишкека
 type BatchTrip struct {
 	ID                uuid.UUID       `json:"id"`
 	CorridorName      string          `json:"corridor_name"`
 	DestinationHub    string          `json:"destination_hub"`
+	HubID             string          `json:"hub_id"`
+	OriginLat         float64         `json:"origin_lat"`
+	OriginLng         float64         `json:"origin_lng"`
 	DepartureTime     time.Time       `json:"departure_time"`
 	DriverName        string          `json:"driver_name"`
 	TruckPlate        string          `json:"truck_plate"`
@@ -79,6 +90,9 @@ type BookingOrder struct {
 	TripID            uuid.UUID     `json:"trip_id"`
 	WorkshopID        uuid.UUID     `json:"workshop_id"`
 	WorkshopName      string        `json:"workshop_name"`
+	ContactPhone      string        `json:"contact_phone"`
+	UnitType          CargoUnitType `json:"unit_type"`
+	UnitsCount        int           `json:"units_count"`
 	PickupAddress     string        `json:"pickup_address"`
 	PickupLat         float64       `json:"pickup_lat"`
 	PickupLng         float64       `json:"pickup_lng"`
@@ -89,6 +103,6 @@ type BookingOrder struct {
 	QRCodeHash        string        `json:"qr_code_hash"`
 	PinCode           string        `json:"pin_code"`
 	BagPhotoURL       *string       `json:"bag_photo_url,omitempty"`
-	OrderStatus       string        `json:"order_status"` // "booked", "loaded_on_board", "delivered"
+	OrderStatus       string        `json:"order_status"` // "booked", "loaded_on_board", "delivered", "cancelled"
 	CreatedAt         time.Time     `json:"created_at"`
 }

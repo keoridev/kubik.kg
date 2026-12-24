@@ -97,7 +97,7 @@ class CargoBayRepository {
         }).toList();
       }
 
-      return defaultMockSlots;
+      throw ApiException('Сервер не вернул схему кузова');
     } catch (e) {
       debugPrint('Backend fetch slots failed: $e');
       if (getAutoFallback()) {
@@ -134,36 +134,17 @@ class CargoBayRepository {
       };
     }
 
-    try {
-      final res = await apiClient.createBooking(
-        tripId: tripId,
-        slotCodes: slotCodes,
-        unitType: unitType,
-        unitsCount: unitsCount,
-        workshopName: workshopName,
-        pickupAddress: pickupAddress,
-      );
-      return {...res, 'is_mock': false};
-    } catch (e) {
-      debugPrint('Backend create booking failed: $e');
-      if (getAutoFallback()) {
-        return {
-          'booking_id': 'FALLBACK-${DateTime.now().millisecondsSinceEpoch % 10000}',
-          'trip_id': tripId,
-          'workshop_name': workshopName,
-          'selected_slot_codes': slotCodes,
-          'total_price_som': slotCodes.length * 450,
-          'saved_som': 450,
-          'qr_code_hash': 'ELQR-FALLBACK-${DateTime.now().millisecondsSinceEpoch}',
-          'pin_code': '4829',
-          'payment_status': 'escrow_held',
-          'order_status': 'booked',
-          'is_mock': true,
-          'fallback_reason': e.toString(),
-        };
-      }
-      rethrow;
-    }
+    // Деньги и место в кузове: ошибку сервера нельзя подменять демо-талоном,
+    // поэтому авто-fallback здесь намеренно не действует.
+    final res = await apiClient.createBooking(
+      tripId: tripId,
+      slotCodes: slotCodes,
+      unitType: unitType,
+      unitsCount: unitsCount,
+      workshopName: workshopName,
+      pickupAddress: pickupAddress,
+    );
+    return {...res, 'is_mock': false};
   }
 
   Future<Map<String, dynamic>> driverCheckin({
@@ -180,20 +161,7 @@ class CargoBayRepository {
       };
     }
 
-    try {
-      final res = await apiClient.driverCheckin(qrOrPin: qrOrPin, photoUrl: photoUrl);
-      return {...res, 'is_mock': false};
-    } catch (e) {
-      debugPrint('Backend driver checkin failed: $e');
-      if (getAutoFallback()) {
-        return {
-          'status': 'fallback_success',
-          'order_status': 'loaded_on_board',
-          'qr_code_hash': qrOrPin,
-          'is_mock': true,
-        };
-      }
-      rethrow;
-    }
+    final res = await apiClient.driverCheckin(qrOrPin: qrOrPin, photoUrl: photoUrl);
+    return {...res, 'is_mock': false};
   }
 }

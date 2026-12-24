@@ -64,7 +64,7 @@ func (r *TripRepository) ListLive(ctx context.Context, pickupDistrict string, hu
 	}
 	defer rows.Close()
 
-	var trips []domain.BatchTrip
+	trips := []domain.BatchTrip{}
 	for rows.Next() {
 		var trip domain.BatchTrip
 		err := rows.Scan(
@@ -83,7 +83,7 @@ func (r *TripRepository) ListLive(ctx context.Context, pickupDistrict string, hu
 		trips = append(trips, trip)
 	}
 
-	return trips, nil
+	return trips, rows.Err()
 }
 
 func (r *TripRepository) UpdateStatus(ctx context.Context, id string, status domain.TripStatus) error {

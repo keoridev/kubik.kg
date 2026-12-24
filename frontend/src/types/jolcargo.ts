@@ -80,20 +80,22 @@ export interface BatchTrip {
   id: string; // e.g. 'BATCH-402'
   corridorName: string; // e.g. 'Восток-5 ➔ ТЭЦ ➔ СЦ WB Абаканская'
   destinationHub: DestinationHub | string;
+  hubId: string; // 'wb_abakanskaya'
+  hubLocation: { lat: number; lng: number };
   departureTime: string; // e.g. '14:30'
   minutesToDeparture: number; // e.g. 18 min
   etaTime: string; // e.g. '15:15'
   driverName: string; // e.g. 'Азамат Касымов'
-  driverPhone: string; // e.g. '+996 700 987 654'
-  truckModel: string; // 'Hyundai Porter II'
+  driverPhone?: string; // e.g. '+996 700 987 654'
+  truckModel?: string; // 'Hyundai Porter II'
   truckPlate: string; // e.g. '01KG 774 AB'
-  driverRating: number; // e.g. 4.9
+  driverRating?: number; // e.g. 4.9
   fullTruckPriceSom: number; // 1300
   totalCollectedSom: number;
   driverPayoutSom: number;
   platformFeeSom: number;
   isHotDropActive: boolean;
-  progressPercent: number;
+  progressPercent?: number;
   slots: CargoSlot[];
   waypoints: WaypointStop[];
 }
@@ -114,21 +116,47 @@ export interface EscrowTransaction {
   cargoSummary?: string;
 }
 
-/**
- * Live WebSocket Event from Go Backend Hub
- */
-export interface WebSocketCargoEvent {
-  type: 'SLOT_RESERVED' | 'SLOT_RELEASED' | 'ESCROW_FROZEN' | 'QR_VERIFIED' | 'TRIP_DEPARTED' | 'HOT_DROP_TRIGGERED';
+/** JolMatch — подбор попутного рейса под груз */
+export interface PickupZone {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+}
+
+export interface MatchQuery {
+  hubId: string;
+  zone: PickupZone;
+  unitType: UnitType;
+  unitsCount: number;
+}
+
+export interface MatchOffer {
   tripId: string;
-  payload: {
-    slotCodes?: SlotCode[];
-    workshopName?: string;
-    amountSom?: number;
-    pinCode?: string;
-    timestamp: string;
-    occupiedSlots?: number;
-    totalSlots?: number;
-  };
+  corridorName: string;
+  driverName: string;
+  truckPlate: string;
+  slotCodes: SlotCode[];
+  totalPriceSom: number;
+  savedSom: number;
+  wholeTruckCheaper: boolean;
+  detourKm: number;
+  detourMinutes: number;
+  pickupTime: string;
+  loadOrderOk: boolean;
+  driverExtraSom: number;
+  score: number;
+}
+
+export interface MatchResult {
+  slotsNeeded: number;
+  offers: MatchOffer[];
+}
+
+export interface BookingTicket {
+  pin: string;
+  totalPriceSom: number;
+  slotCodes: SlotCode[];
 }
 
 /**
@@ -145,7 +173,7 @@ export interface DispatcherStats {
 
 export interface DispatcherKpiData {
   todayGmvSom: number;
-  gmvGrowthPercent: number;
+  gmvGrowthPercent?: number;
   netFeeSom: number;
   takeRatePercent: number;
   avgOccupancyPercent: number;

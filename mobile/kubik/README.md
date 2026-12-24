@@ -1,17 +1,15 @@
-# kubik
+# JolCargo: мобильное приложение
 
-A new Flutter project.
+Flutter, BLoC, go_router. О проекте: [корневой README](../../README.md).
 
-## Getting Started
+```bash
+flutter pub get && flutter run
+```
 
-This project is a starting point for a Flutter application.
+По умолчанию включены демо-данные, источник переключается в приложении. Адрес сервера: `http://10.0.2.2:8080` для эмулятора Android, `http://localhost:8080` для остальных.
 
-A few resources to get you started if this is your first Flutter project:
+Если сервер отказал в брони или приёмке, приложение показывает ошибку. Подмена демо-данными действует только для просмотра рейсов и кузова.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```bash
+flutter test
+```

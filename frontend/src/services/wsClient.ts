@@ -1,148 +1,51 @@
-import type { SlotCode, UnitType } from '../types/jolcargo';
-
 const WS_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8080/ws';
+const RECONNECT_MS = 5000;
 
-export type WsEventType = 
-  | 'SLOT_OCCUPIED' 
-  | 'CARGO_LOADED_ON_BOARD' 
-  | 'TRIP_COMPLETED' 
-  | 'ESCROW_RELEASED'
-  | 'HOT_DROP_ACTIVATED';
-
-export interface WsMessage {
-  type: WsEventType;
-  tripId: string;
-  slotCode?: SlotCode;
-  workshopName?: string;
-  phone?: string;
-  unitsCount?: number;
-  unitType?: UnitType;
-  amountSom?: number;
-  timestamp: string;
-  message?: string;
+interface ServerEvent {
+  type: 'SLOTS_UPDATED' | 'DRIVER_SCANNED' | 'TRIP_STATUS_CHANGE' | 'BOOKING_CONFIRMED';
+  trip_id: string;
+  payload: { workshop_name?: string; booked_slots?: string[]; message?: string };
 }
 
-type WsListener = (msg: WsMessage) => void;
+const describe = ({ type, payload }: ServerEvent): string | null => {
+  switch (type) {
+    case 'SLOTS_UPDATED':
+      return payload.workshop_name ? `${payload.workshop_name}: забронировано ${payload.booked_slots?.join(', ')}` : null;
+    case 'DRIVER_SCANNED':
+      return `${payload.workshop_name ?? 'Заказ'}: груз на борту`;
+    default:
+      return payload.message ?? null;
+  }
+};
 
-class WsClient {
-  private ws: WebSocket | null = null;
-  private listeners: Set<WsListener> = new Set();
-  private isConnected: boolean = false;
-  private reconnectTimer: number | null = null;
+/**
+ * Подписка на события всех рейсов. onChange вызывается на каждое событие и после каждого
+ * подключения (пока связи не было, данные могли устареть). Возвращает функцию отписки.
+ */
+export function subscribeToTrips(onChange: (message: string | null) => void): () => void {
+  let socket: WebSocket | null = null;
+  let timer: number | undefined;
+  let stopped = false;
 
-  connect(tripId: string = 'BATCH-402') {
-    if (this.ws) {
+  const open = () => {
+    socket = new WebSocket(WS_URL);
+    socket.onopen = () => onChange(null);
+    socket.onmessage = (event) => {
       try {
-        this.ws.close();
+        onChange(describe(JSON.parse(event.data) as ServerEvent));
       } catch {
-        // ignore
+        console.warn('Непонятное событие WebSocket', event.data);
       }
-    }
-
-    try {
-      const url = `${WS_URL}?trip_id=${tripId}`;
-      this.ws = new WebSocket(url);
-
-      this.ws.onopen = () => {
-        this.isConnected = true;
-      };
-
-      this.ws.onmessage = (event) => {
-        try {
-          const parsed = JSON.parse(event.data) as WsMessage;
-          this.broadcast(parsed);
-        } catch {
-          // ignore malformed message
-        }
-      };
-
-      this.ws.onclose = () => {
-        this.isConnected = false;
-        this.scheduleReconnect(tripId);
-      };
-
-      this.ws.onerror = () => {
-        this.isConnected = false;
-      };
-    } catch {
-      this.isConnected = false;
-      this.scheduleReconnect(tripId);
-    }
-  }
-
-  private scheduleReconnect(tripId: string) {
-    if (this.reconnectTimer) return;
-    this.reconnectTimer = window.setTimeout(() => {
-      this.reconnectTimer = null;
-      this.connect(tripId);
-    }, 10000);
-  }
-
-  disconnect() {
-    if (this.reconnectTimer) {
-      clearTimeout(this.reconnectTimer);
-      this.reconnectTimer = null;
-    }
-    if (this.ws) {
-      try {
-        this.ws.close();
-      } catch {
-        // ignore
-      }
-      this.ws = null;
-    }
-    this.isConnected = false;
-  }
-
-  subscribe(listener: WsListener): () => void {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
     };
-  }
-
-  broadcast(message: WsMessage) {
-    this.listeners.forEach((fn) => {
-      try {
-        fn(message);
-      } catch {
-        // ignore subscriber errors
-      }
-    });
-  }
-
-  getIsConnected(): boolean {
-    return this.isConnected;
-  }
-
-  /**
-   * Simulation for interactive Demo mode:
-   * Generates a realistic incoming order from a Bishkek sewing workshop via mobile app
-   */
-  simulateMobileOrder(targetTripId: string = 'BATCH-402', slotCode: SlotCode = 'B2'): WsMessage {
-    const workshops = [
-      { name: 'Швейный Цех Салкын', phone: '+996 555 881 990', cargo: '4 баула женских платьев WB', count: 4, type: 'bags' as UnitType },
-      { name: 'StyleKG Atelier', phone: '+996 702 334 556', cargo: '5 коробок оверсайз WB', count: 5, type: 'boxes' as UnitType },
-      { name: 'Текстиль Плюс Восток-5', phone: '+996 777 442 110', cargo: '3 баула трикотажа', count: 3, type: 'bags' as UnitType },
-    ];
-    const picked = workshops[Math.floor(Math.random() * workshops.length)];
-
-    const msg: WsMessage = {
-      type: 'SLOT_OCCUPIED',
-      tripId: targetTripId,
-      slotCode,
-      workshopName: picked.name,
-      phone: picked.phone,
-      unitsCount: picked.count,
-      unitType: picked.type,
-      amountSom: 450,
-      timestamp: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
-      message: `Заказ с мобильного приложения JolCargo: ${picked.name} забронировал слот ${slotCode}`,
+    socket.onclose = () => {
+      if (!stopped) timer = window.setTimeout(open, RECONNECT_MS);
     };
+  };
+  open();
 
-    this.broadcast(msg);
-    return msg;
-  }
+  return () => {
+    stopped = true;
+    window.clearTimeout(timer);
+    socket?.close();
+  };
 }
-
-export const wsClient = new WsClient();

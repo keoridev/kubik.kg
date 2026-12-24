@@ -20,7 +20,7 @@ func FromDomainBatchTrip(t domain.BatchTrip) BatchTripResponse {
 		ID:                t.ID.String(),
 		CorridorName:      t.CorridorName,
 		DestinationHub:    t.DestinationHub,
-		DepartureTime:     t.DepartureTime.Format("15:04"),
+		DepartureTime:     t.DepartureTime.In(domain.Bishkek).Format("15:04"),
 		DriverName:        t.DriverName,
 		TruckPlate:        t.TruckPlate,
 		FullTruckPriceSom: t.FullTruckPriceSom,

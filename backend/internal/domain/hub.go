@@ -1,5 +1,20 @@
 package domain
 
+// NormalizeHubID приводит короткие имена хабов из мобильного приложения к ID справочника.
+// Пустая строка означает «все хабы».
+func NormalizeHubID(id string) string {
+	switch id {
+	case "all":
+		return ""
+	case "wb", "wb_abakan":
+		return "wb_abakanskaya"
+	case "fulfillment":
+		return "fulfillment_alamedin"
+	default:
+		return id
+	}
+}
+
 type HubType string
 
 const (
@@ -21,9 +36,11 @@ type DestinationHub struct {
 }
 
 type PickupZone struct {
-	ID               string `json:"id"`
-	Name             string `json:"name"`
-	District         string `json:"district"`
-	EstimatedMinutes int    `json:"estimated_minutes"`
-	ActiveWorkshops  int    `json:"active_workshops"`
+	ID               string  `json:"id"`
+	Name             string  `json:"name"`
+	District         string  `json:"district"`
+	EstimatedMinutes int     `json:"estimated_minutes"`
+	ActiveWorkshops  int     `json:"active_workshops"`
+	Latitude         float64 `json:"latitude"`
+	Longitude        float64 `json:"longitude"`
 }

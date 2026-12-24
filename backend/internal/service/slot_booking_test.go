@@ -11,10 +11,10 @@ func TestCalculatePrice_ProgressiveDiscounts(t *testing.T) {
 	svc := &SlotBookingService{}
 
 	tests := []struct {
-		name          string
-		slots         []domain.CargoSlot
-		wantTotal     int
-		wantSaved     int
+		name      string
+		slots     []domain.CargoSlot
+		wantTotal int
+		wantSaved int
 	}{
 		{
 			name: "1 slot A1 (450 som) - no discount",

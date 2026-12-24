@@ -4,6 +4,7 @@ import type {
   DispatcherKpiData,
   WarehouseArrivalPorter 
 } from '../types/jolcargo';
+import { HUBS } from '../services/demoMatch';
 
 export const mockDispatcherKpi: DispatcherKpiData = {
   todayGmvSom: 64800,
@@ -15,7 +16,7 @@ export const mockDispatcherKpi: DispatcherKpiData = {
   workshopsSavedTodaySom: 42500,
 };
 
-export const mockBatchTrips: BatchTrip[] = [
+const rawTrips: Omit<BatchTrip, 'hubId' | 'hubLocation'>[] = [
   {
     id: 'BATCH-402',
     corridorName: 'Восток-5 ➔ ТЭЦ ➔ СЦ WB Абаканская',
@@ -585,6 +586,17 @@ export const mockBatchTrips: BatchTrip[] = [
     ],
   },
 ];
+
+const HUB_ID_BY_NAME: Record<string, string> = {
+  'Рынок Дордой': 'dordoi',
+  'Рынок Мадина': 'madina',
+  'Фулфилмент': 'fulfillment_alamedin',
+};
+
+export const mockBatchTrips: BatchTrip[] = rawTrips.map((trip) => {
+  const hub = HUBS.find((h) => h.id === (HUB_ID_BY_NAME[trip.destinationHub] ?? 'wb_abakanskaya'))!;
+  return { ...trip, hubId: hub.id, hubLocation: { lat: hub.lat, lng: hub.lng } };
+});
 
 export const mockEscrowTransactions: EscrowTransaction[] = [
   {

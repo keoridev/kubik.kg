@@ -57,7 +57,7 @@ func (h *Hub) Run() {
 			slog.Debug("ws client unregistered from room", "trip_id", sub.TripID)
 
 		case msg := <-h.broadcast:
-			h.mu.RLock()
+			h.mu.Lock() // медленные клиенты удаляются из комнаты прямо здесь
 			// Send to specific trip room
 			if clients, ok := h.rooms[msg.TripID]; ok {
 				for client := range clients {
@@ -80,7 +80,7 @@ func (h *Hub) Run() {
 					}
 				}
 			}
-			h.mu.RUnlock()
+			h.mu.Unlock()
 		}
 	}
 }

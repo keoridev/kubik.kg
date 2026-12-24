@@ -5,12 +5,14 @@ interface TopBarProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
   onToggleMobileMenu?: () => void;
+  isLive: boolean;
 }
 
 export const TopBar: React.FC<TopBarProps> = ({
   searchQuery,
   onSearchChange,
   onToggleMobileMenu,
+  isLive,
 }) => {
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 py-3 transition-all">
@@ -32,7 +34,14 @@ export const TopBar: React.FC<TopBarProps> = ({
           </div>
           <div className="flex items-center gap-2">
             <span className="font-extrabold text-base text-slate-900 tracking-tight">JolCargo</span>
-            <span className="hidden sm:inline text-[11px] font-semibold text-slate-400">Бишкек B2B</span>
+            <span
+              title={isLive ? 'Данные приходят с сервера' : 'Сервер недоступен: показаны примеры, изменения не сохраняются'}
+              className={`text-xs font-semibold rounded-md px-2 py-0.5 ${
+                isLive ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
+              }`}
+            >
+              {isLive ? 'На связи' : 'Демо'}
+            </span>
           </div>
         </div>
 

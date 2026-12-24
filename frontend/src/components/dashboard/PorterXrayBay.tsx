@@ -11,13 +11,23 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import type { CargoSlot, SlotCode, UnitType } from '../../types/jolcargo';
+import { PER_SLOT } from '../../services/demoMatch';
+import { UNIT_SHORT } from '../../services/apiClient';
+
+export interface PhoneOrder {
+  workshopName: string;
+  phone: string;
+  unitsCount: number;
+  unitType: UnitType;
+}
 
 interface PorterXrayBayProps {
   slots: CargoSlot[];
   truckPlate: string;
   driverName: string;
-  onUpdateSlot: (updatedSlot: CargoSlot) => void;
-  onSwapSlots: (fromCode: SlotCode, toCode: SlotCode) => void;
+  onAddOrder: (slot: CargoSlot, order: PhoneOrder) => Promise<void>;
+  /** Не передан — пересадка недоступна (сервер ее пока не поддерживает) */
+  onSwapSlots?: (fromCode: SlotCode, toCode: SlotCode) => void;
   onPreviewPhoto?: (url: string) => void;
 }
 
@@ -25,7 +35,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
   slots,
   truckPlate,
   driverName,
-  onUpdateSlot,
+  onAddOrder,
   onSwapSlots,
   onPreviewPhoto,
 }) => {
@@ -33,10 +43,12 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
   const [isRelocating, setIsRelocating] = useState<boolean>(false);
   const [targetRelocateSlot, setTargetRelocateSlot] = useState<SlotCode>('C2');
   const [isAddingPhoneOrder, setIsAddingPhoneOrder] = useState<boolean>(false);
-  const [phoneOrderWorkshop, setPhoneOrderWorkshop] = useState<string>('Цех Айпери-2');
-  const [phoneOrderPhone, setPhoneOrderPhone] = useState<string>('+996 550 123 456');
+  const [phoneOrderWorkshop, setPhoneOrderWorkshop] = useState<string>('');
+  const [phoneOrderPhone, setPhoneOrderPhone] = useState<string>('');
   const [phoneOrderBags, setPhoneOrderBags] = useState<number>(3);
   const [phoneOrderUnitType, setPhoneOrderUnitType] = useState<UnitType>('bags');
+
+  const [isSaving, setIsSaving] = useState<boolean>(false);
 
   const slotMap = new Map<SlotCode, CargoSlot>();
   slots.forEach((s) => slotMap.set(s.slotCode, s));
@@ -44,28 +56,26 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
   const activeSlot = selectedSlotCode ? slotMap.get(selectedSlotCode) : null;
 
   const handleExecuteRelocate = () => {
-    if (selectedSlotCode && targetRelocateSlot && selectedSlotCode !== targetRelocateSlot) {
+    if (onSwapSlots && selectedSlotCode && targetRelocateSlot && selectedSlotCode !== targetRelocateSlot) {
       onSwapSlots(selectedSlotCode, targetRelocateSlot);
       setSelectedSlotCode(targetRelocateSlot);
       setIsRelocating(false);
     }
   };
 
-  const handleExecutePhoneOrder = () => {
-    if (activeSlot) {
-      const updated: CargoSlot = {
-        ...activeSlot,
-        status: 'occupied',
-        occupiedByWorkshop: phoneOrderWorkshop,
-        phone: phoneOrderPhone,
-        unitsCount: phoneOrderBags,
+  const handleExecutePhoneOrder = async () => {
+    if (!activeSlot || !phoneOrderWorkshop.trim()) return;
+    setIsSaving(true);
+    try {
+      await onAddOrder(activeSlot, {
+        workshopName: phoneOrderWorkshop.trim(),
+        phone: phoneOrderPhone.trim(),
+        unitsCount: Math.min(phoneOrderBags, PER_SLOT[phoneOrderUnitType]),
         unitType: phoneOrderUnitType,
-        weightKg: phoneOrderBags * 18,
-        escrowPin: Math.floor(1000 + Math.random() * 9000).toString(),
-        qrVerified: false,
-      };
-      onUpdateSlot(updated);
+      });
       setIsAddingPhoneOrder(false);
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -109,7 +119,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                 {['A1', 'A2'].map((code) => {
                   const slot = slotMap.get(code as SlotCode);
                   const isSelected = selectedSlotCode === code;
-                  const isOccupied = slot?.status === 'occupied';
+                  const isOccupied = slot?.status !== 'available';
 
                   return (
                     <div
@@ -142,7 +152,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                             {slot?.occupiedByWorkshop}
                           </div>
                           <div className="text-[11px] text-slate-500 mt-0.5">
-                            {slot?.unitsCount} {slot?.unitType === 'boxes' ? 'кор.' : 'баула'}
+                            {slot?.unitsCount} {UNIT_SHORT[slot?.unitType ?? 'bags']}
                           </div>
                         </div>
                       )}
@@ -162,7 +172,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                 {['B1', 'B2'].map((code) => {
                   const slot = slotMap.get(code as SlotCode);
                   const isSelected = selectedSlotCode === code;
-                  const isOccupied = slot?.status === 'occupied';
+                  const isOccupied = slot?.status !== 'available';
 
                   return (
                     <div
@@ -195,7 +205,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                             {slot?.occupiedByWorkshop}
                           </div>
                           <div className="text-[11px] text-slate-500 mt-0.5">
-                            {slot?.unitsCount} {slot?.unitType === 'boxes' ? 'кор.' : 'баула'}
+                            {slot?.unitsCount} {UNIT_SHORT[slot?.unitType ?? 'bags']}
                           </div>
                         </div>
                       )}
@@ -215,7 +225,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                 {['C1', 'C2'].map((code) => {
                   const slot = slotMap.get(code as SlotCode);
                   const isSelected = selectedSlotCode === code;
-                  const isOccupied = slot?.status === 'occupied';
+                  const isOccupied = slot?.status !== 'available';
 
                   return (
                     <div
@@ -248,7 +258,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                             {slot?.occupiedByWorkshop}
                           </div>
                           <div className="text-[11px] text-slate-500 mt-0.5">
-                            {slot?.unitsCount} {slot?.unitType === 'rolls' ? 'рул.' : 'кор.'}
+                            {slot?.unitsCount} {UNIT_SHORT[slot?.unitType ?? 'bags']}
                           </div>
                         </div>
                       )}
@@ -292,30 +302,31 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
 
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Телефон:</span>
-                    <span className="font-mono text-slate-700">{activeSlot.phone || '+996 550 123 456'}</span>
+                    <span className="font-mono text-slate-700">{activeSlot.phone || 'не указан'}</span>
                   </div>
 
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Груз:</span>
                     <span className="font-medium text-slate-800 flex items-center gap-1">
                       {renderUnitIcon(activeSlot.unitType)}
-                      {activeSlot.unitsCount} ед. ({activeSlot.unitType})
+                      {activeSlot.unitsCount} {UNIT_SHORT[activeSlot.unitType ?? 'bags']}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
                     <span className="text-slate-400">Вес:</span>
-                    <span className="font-mono text-slate-700">{activeSlot.weightKg || 48} кг</span>
+                    <span className="font-mono text-slate-700">{activeSlot.weightKg ? `${activeSlot.weightKg} кг` : 'не взвешен'}</span>
                   </div>
 
                   <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-100">
                     <span className="text-slate-600 font-medium">ПИН сдачи:</span>
                     <span className="font-mono font-bold text-slate-900 tracking-wider">
-                      {activeSlot.escrowPin || '4829'}
+                      {activeSlot.escrowPin || 'знает только цех'}
                     </span>
                   </div>
 
                   {/* Фотофиксация погрузки */}
+                  {activeSlot.photoUrl ? (
                   <div className="p-3 bg-slate-50 rounded-xl border border-slate-200/90 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[11px] font-bold text-slate-800 flex items-center gap-1.5">
@@ -324,13 +335,13 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                       </span>
                       <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                        Проверено AI • Нарушений нет
+                        Фото получено
                       </span>
                     </div>
 
                     <div className="flex items-center gap-3 pt-0.5">
                       <img
-                        src="https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=400&q=80"
+                        src={activeSlot.photoUrl}
                         alt="Фото погрузки в кузов"
                         className="w-16 h-12 object-cover rounded-lg border border-slate-200 shadow-xs shrink-0"
                       />
@@ -341,7 +352,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                         </div>
                         <button
                           type="button"
-                          onClick={() => onPreviewPhoto && onPreviewPhoto('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80')}
+                          onClick={() => onPreviewPhoto?.(activeSlot.photoUrl!)}
                           className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-blue-600 hover:text-blue-700 transition-colors"
                         >
                           <ImageIcon className="w-3 h-3" />
@@ -350,8 +361,12 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                       </div>
                     </div>
                   </div>
+                  ) : (
+                    <p className="text-slate-500">Фото погрузки появится, когда водитель примет груз.</p>
+                  )}
 
                   {/* Relocate Action */}
+                  {onSwapSlots && (
                   <div className="pt-1 border-t border-slate-100">
                     {!isRelocating ? (
                       <button
@@ -397,6 +412,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                       </div>
                     )}
                   </div>
+                  )}
                 </div>
               ) : (
                 /* Available slot */
@@ -441,7 +457,7 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                           <input
                             type="number"
                             min={1}
-                            max={10}
+                            max={PER_SLOT[phoneOrderUnitType]}
                             value={phoneOrderBags}
                             onChange={(e) => setPhoneOrderBags(Number(e.target.value) || 1)}
                             className="w-full px-2 py-1 bg-white border border-slate-200 rounded-lg text-xs font-mono"
@@ -464,7 +480,8 @@ export const PorterXrayBay: React.FC<PorterXrayBayProps> = ({
                       <div className="flex items-center gap-2 pt-1">
                         <button
                           onClick={handleExecutePhoneOrder}
-                          className="flex-1 py-1.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 shadow-xs"
+                          disabled={isSaving || !phoneOrderWorkshop.trim()}
+                          className="flex-1 py-1.5 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 shadow-xs disabled:opacity-50"
                         >
                           Сохранить
                         </button>

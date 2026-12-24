@@ -11,7 +11,7 @@ export const KpiSummaryRow: React.FC<KpiSummaryRowProps> = ({ kpi }) => {
       {/* 1. GMV Today */}
       <div className="bg-white rounded-2xl p-4 sm:p-5 lg:p-6 border border-slate-200 shadow-xs hover:border-slate-300 transition-colors">
         <div className="text-xs font-medium text-slate-500 mb-1.5 sm:mb-2">
-          Оборот за сегодня (GMV)
+          {kpi.gmvGrowthPercent === undefined ? 'Собрано по рейсам' : 'Оборот за сегодня (GMV)'}
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-2xl sm:text-3xl font-bold text-[#0F172A] tracking-tight">
@@ -20,7 +20,7 @@ export const KpiSummaryRow: React.FC<KpiSummaryRowProps> = ({ kpi }) => {
           <span className="text-xs sm:text-sm font-semibold text-slate-400">сом</span>
         </div>
         <div className="mt-1.5 sm:mt-2 text-[11px] sm:text-xs text-slate-400">
-          +{kpi.gmvGrowthPercent}% по сравнению с вчера
+          {kpi.gmvGrowthPercent === undefined ? 'По рейсам, открытым сейчас' : `+${kpi.gmvGrowthPercent}% по сравнению с вчера`}
         </div>
       </div>
 

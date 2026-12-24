@@ -1,7 +1,6 @@
 package ws
 
 import (
-	"encoding/json"
 	"log/slog"
 	"net/http"
 	"time"
@@ -70,26 +69,10 @@ func (c *Client) WritePump() {
 				return
 			}
 
-			w, err := c.Conn.NextWriter(websocket.TextMessage)
-			if err != nil {
-				return
-			}
-
-			data, err := json.Marshal(msg)
-			if err != nil {
-				slog.Error("failed to marshal ws message", "error", err)
-				return
-			}
-			w.Write(data)
-
-			n := len(c.Send)
-			for i := 0; i < n; i++ {
-				w.Write([]byte{'\n'})
-				nextData, _ := json.Marshal(<-c.Send)
-				w.Write(nextData)
-			}
-
-			if err := w.Close(); err != nil {
+			// Одно событие — один фрейм: клиенты делают JSON.parse всего фрейма,
+			// поэтому склеивать сообщения через перевод строки нельзя
+			if err := c.Conn.WriteJSON(msg); err != nil {
+				slog.Warn("ws write failed", "error", err)
 				return
 			}
 
@@ -100,27 +83,4 @@ func (c *Client) WritePump() {
 			}
 		}
 	}
-}
-
-func ServeWS(hub *Hub, w http.ResponseWriter, r *http.Request, tripID string) {
-	conn, err := upgrader.Upgrade(w, r, nil)
-	if err != nil {
-		slog.Error("failed to upgrade ws connection", "error", err)
-		return
-	}
-
-	if tripID == "" {
-		tripID = "all"
-	}
-
-	client := &Client{
-		Hub:  hub,
-		Conn: conn,
-		Send: make(chan *EventMessage, 256),
-	}
-
-	client.Hub.register <- &Subscription{Client: client, TripID: tripID}
-
-	go client.WritePump()
-	go client.ReadPump(tripID)
 }
